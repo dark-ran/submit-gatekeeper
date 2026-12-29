@@ -92,7 +92,9 @@ async function extract(c, notice) {
         stats.changed += ch.length;
         log(`<small>AI 재판정: 되물은 ${issues.length}건 중 ${ch.length}건을 바꿈${ch.length ? ' (' + esc(ch.map(x => `후보 ${x.hint} ${before.get(x.hint) || '답 없음'}→${dec.get(x.hint)?.category}`).join(', ')) + ')' : ''}</small>`, 'sub');
       }
-      hs.forEach((h, i) => { const x = dec.get(i + 1); if (x?.keep) reqs.push({ ...h, target: opts[x.target] ?? opts[hi], reason: x.reason }); });
+      const btxt = b.map(s => s.text).join(' '); let fixedT = 0;
+      hs.forEach((h, i) => { const x = dec.get(i + 1); if (!x?.keep) return; const t = C.fixTarget(x.target, hi, opts, btxt); if (t !== x.target) fixedT++; reqs.push({ ...h, target: opts[t], reason: x.reason }); });
+      if (fixedT) log(`<small>코드 보정: 이 항목 문장에 나오지 않는 대상을 고른 ${fixedT}건을 항목 제목 “${esc(opts[hi])}”으로 되돌림</small>`, 'sub');
       const dropped = hs.filter((_, i) => !dec.get(i + 1)?.keep);
       if (dropped.length) log(`<small>AI가 요건 아님으로 뺀 후보: ${esc(dropped.map(h => `[${C.KINDS[h.kind]}] ${h.quote.slice(0, 24)} (${dec.get(hs.indexOf(h) + 1)?.reason || '답 없음'})`).join(' · '))}</small>`, 'sub');
     } else {

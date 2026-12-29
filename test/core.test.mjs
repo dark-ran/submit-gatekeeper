@@ -57,4 +57,10 @@ assert.equal(C.scanSecrets('const x = 1').length, 0);
   assert.deepEqual(C.candidatesFor({ kind: 'duration', target: '제출물 전체(올린 파일·ZIP)' }, files).map(f => f.name), ['v.mp4']);
   assert.deepEqual(C.candidatesFor({ kind: 'file_format', target: '제출물 전체(올린 파일·ZIP)' }, files).map(f => f.name), ['a.zip']);
   const un = C.uncovered([{ text: '② 소개자료.pdf', cue: true }], [{ kind: 'bundle', quote: '① 신청서.pdf', items: ['① 신청서.pdf', '② 소개자료.pdf'] }]); assert.equal(un.length, 0); }
+{ const o = ['제출물 전체', 'AI 서비스 소개자료', '시상 내용'];
+  assert.equal(C.fixTarget(2, 1, o, 'AI 서비스 소개자료 5~10페이지 내외'), 1);
+  assert.equal(C.fixTarget(0, 1, o, '아무 문장'), 0);
+  assert.equal(C.fixTarget(2, 1, ['제출물 전체', 'AI 서비스 소개자료', 'AI 서비스 시연 동영상'], 'AI 서비스 소개자료 5~10페이지'), 1);
+  assert.equal(C.fixTarget(2, 1, ['제출물 전체', 'AI 서비스 소개자료', 'AI 서비스 시연 동영상'], '시연 동영상은 5분 이내'), 2);
+  assert.ok(!C.targetOptions([{ text: '6. 시상 내용', isHead: true }, { text: '3. 제출 서류', isHead: true }]).some(x => /시상/.test(x))); }
 console.log('core 시험 통과');

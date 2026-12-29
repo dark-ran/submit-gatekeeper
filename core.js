@@ -250,7 +250,8 @@ export function targetOptions(sents) {
   const opts = ['제출물 전체(올린 파일·ZIP)'];
   for (const s of sents) if (s.isHead) {
     const t = s.text.replace(/^([①-⑳]|\d+\.|\[[^\]]+\])\s*/, '').replace(/\(.*?\)|（.*?）/g, '').replace(/제출\s*내용.*$/, '').replace(/[:：].*$/, '').trim().slice(0, 30);
-    if (t.length >= 2 && !opts.includes(t)) opts.push(t);
+    // 심사·시상·일정·문의 같은 제목은 제출물이 아니므로 대상 보기에서 뺀다.
+    if (t.length >= 2 && !opts.includes(t) && !/^(심사|시상|상금|포상|일정|추진\s*일정|주요\s*일정|문의|발표|접수\s*기간|공모\s*기간|행사)/.test(t)) opts.push(t);
   }
   return opts.slice(0, 30);
 }
@@ -258,6 +259,14 @@ export function targetOptions(sents) {
 // AI 판단 검토: 답이 빠진 후보, 숫자·파일 요건을 뺀 판단, 종류와 어긋난 대상(영상에 쪽수 등)을 찾는다.
 export const CATS = ['요건', '상금·인원·일정', '예시·설명', '수상 후 제출', '웹페이지 잡문'];
 const VIDEO = /영상|동영상|비디오|시연|숏폼|쇼츠|필름|video/i, DOC = /자료|서$|계획서|보고서|제안서|신청서|소개서|원고|논문|에세이|수기|PDF|PPT|문서/i;
+// AI가 고른 대상이 그 항목 문장에 나오지 않으면 항목 제목(hi)으로 되돌린다(제출물 전체=0은 그대로).
+export function fixTarget(t, hi, opts, blockText) {
+  if (t == null || t === hi || t === 0 || !opts[t]) return opts[t] ? t : hi;
+  // 여러 제출물에 흔한 낱말(AI·서비스·자료 등)은 빼고, 남은 낱말의 60% 이상이 문장에 있어야 그 대상을 가리킨 것으로 본다.
+  const words = opts[t].split(/[\s,·/()]+/).map(bare).filter(w => w.length >= 2 && !/^(ai|서비스|제출|제출물|자료|파일|및|기반)$/.test(w));
+  const bt = bare(blockText);
+  return words.length && words.filter(w => bt.includes(w)).length / words.length >= 0.6 ? t : hi;
+}
 export function reviewDecisions(hs, dec, opts) {
   const out = [];
   hs.forEach((h, i) => {
