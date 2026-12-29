@@ -128,7 +128,9 @@ async function check(c, reqs) {
     if (['page_count', 'duration', 'file_size', 'char_count', 'file_format', 'file_name', 'resolution'].includes(r.kind)) {
       const cand = C.candidatesFor(r, flat);
       if (!cand.length) row.results.push({ verdict: '확인 못 함', detail: `"${r.target}"에 해당하는 파일을 찾지 못했습니다` });
-      for (const f of cand) row.results.push({ file: f.path, ...C.judge(r, await M(f)) });
+      // 형식 요건은 대상 후보 가운데 형식이 맞는 파일이 있으면 그 파일이 대상이다(이름만 비슷한 다른 파일을 위반으로 잡지 않게).
+      const okFmt = r.kind === 'file_format' ? cand.filter(f => C.judge(r, { ext: f.ext }).verdict === '통과') : [];
+      for (const f of (okFmt.length ? okFmt : cand)) row.results.push({ file: f.path, ...C.judge(r, await M(f)) });
     } else if (r.kind === 'bundle') {
       const top = Math.min(...flat.map(f => f.depth)), inner = flat.filter(f => f.depth === top + 1).length ? flat.filter(f => f.depth === top + 1) : flat.filter(f => f.depth === top);
       for (const b of C.matchBundle(r.items, inner))
