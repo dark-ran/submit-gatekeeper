@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제출 문지기 — 공지 요건 대로 냈는지 제출 전에 확인</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+:root{--ink:#111;--mute:#6b6b6b;--line:#111;--soft:#e6e6e6;--bg:#fff;--red:#e2231a;--pad:clamp(16px,2.5vw,40px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,system-ui,sans-serif;letter-spacing:-.01em}
+.wrap{max-width:1440px;margin:0 auto;padding:0 var(--pad)}
+header.top{border-bottom:1px solid var(--line);padding:28px 0 22px}
+header.top .wrap{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:end}
+h1{grid-column:span 7;margin:0;font-size:clamp(44px,6vw,88px);line-height:.9;letter-spacing:-.05em;font-weight:800}
+h1 i{display:inline-block;width:.22em;height:.22em;background:var(--red);margin-left:.04em}
+.lede{grid-column:span 5;margin:0;color:var(--ink);font-size:17px}
+.lede small{display:block;color:var(--mute);font-size:14px;margin-top:6px}
+main .wrap{display:grid;grid-template-columns:repeat(12,1fr);gap:0 24px}
+section.step{grid-column:span 6;border-bottom:1px solid var(--line);padding:22px 0 26px}
+section.step.full{grid-column:1/-1}
+.num{color:var(--red);font-weight:700;font-variant-numeric:tabular-nums;font-size:14px;letter-spacing:.02em}
+h2{margin:2px 0 12px;font-size:24px;letter-spacing:-.03em}
+textarea{width:100%;height:230px;border:1px solid var(--line);padding:12px;font:14px/1.55 inherit;font-family:inherit;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover,.btn:hover{background:var(--ink);color:#fff}
+button.primary{background:var(--ink);color:#fff;font-weight:700;padding:12px 22px;font-size:17px}
+button.primary:hover{background:var(--red);border-color:var(--red)}
+button:disabled{opacity:.4;cursor:wait}
+input[type=file]{display:none}
+#drop{border:1px dashed var(--line);min-height:150px;padding:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px}
+#drop.over{background:#f4f4f4}
+#fileList{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+#fileList li{border-top:1px solid var(--soft);padding:5px 0;display:flex;justify-content:space-between}
+.muted,small{color:var(--mute)}
+label{font-size:15px}
+.opts{display:grid;gap:8px}
+#apiBox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#apiBox input{font:inherit;font-size:14px;padding:7px;border:1px solid var(--line)}
+#apiBox input:first-child{grid-column:1/-1}
+select{font:inherit;font-size:15px;padding:6px;border:1px solid var(--line);background:#fff}
+progress{width:100%;height:4px;accent-color:var(--ink)}
+#log{list-style:none;margin:0;padding:0;font-size:14px;max-height:340px;overflow:auto;border-top:1px solid var(--soft)}
+#log li{padding:5px 0;border-bottom:1px solid var(--soft)}
+#log li.sub{padding-left:18px;color:var(--mute)}
+#log li.warn{font-weight:600}
+#log li.ok{font-weight:700}
+#log li.err{color:var(--red);font-weight:700}
+.busy #runBox::after{content:"작업 중…";color:var(--mute);margin-left:10px}
+#summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border:1px solid var(--ink)}
+.pill.v0{background:var(--red);border-color:var(--red);color:#fff}
+.pill.v1{border-style:dashed}
+.pill.v2,.pill.v3{color:var(--mute);border-color:var(--mute)}
+.pill.v4{background:var(--ink);color:#fff}
+.card{border-top:1px solid var(--line);padding:14px 0}
+.card.v0{border-top:3px solid var(--red)}
+.card header{font-size:17px}
+blockquote{margin:6px 0;color:var(--mute);font-size:14px}
+.card ul{margin:4px 0 0;padding:0;list-style:none;font-size:15px}
+.card li{padding:3px 0}
+.card li span{display:inline-block;min-width:68px;font-weight:700}
+.card li.v0 span{color:var(--red)}
+.card li.v4 span{color:var(--mute)}
+code{font-size:13px;background:#f3f3f3;padding:1px 4px}
+#uncovered h3{font-size:17px;margin:24px 0 6px;border-top:1px solid var(--line);padding-top:14px}
+#uncovered ul{font-size:14px;padding-left:18px}
+footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
+@media (max-width:900px){h1,.lede,section.step{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>제출 문지기<i></i></h1>
+  <p class="lede">공지문과 낼 파일을 넣으면, AI가 공지에서 요건을 뽑고 코드가 파일을 직접 재서 어긋난 곳을 근거와 함께 알려 줍니다.
+    <small>파일과 공지는 이 브라우저 밖으로 나가지 않습니다(브라우저 안 AI 사용 시). 쪽수·영상 길이·파일명·ZIP 구성·필수 목차·민감정보를 봅니다.</small></p>
+</div></header>
+<main><div class="wrap">
+  <section class="step">
+    <div class="num">01</div><h2>공지 넣기</h2>
+    <textarea id="notice" placeholder="공모전·과제·지원사업 공지의 제출 안내 부분을 붙여 넣으세요."></textarea>
+    <div class="row"><label class="btn">공지 파일 열기 (PDF·DOCX·HWPX·TXT)<input type="file" id="noticeFile" accept=".pdf,.docx,.hwpx,.txt,.md"></label>
+      <button id="loadExample">예시 공지</button></div>
+  </section>
+  <section class="step">
+    <div class="num">02</div><h2>낼 파일 올리기</h2>
+    <div id="drop"><b>파일이나 ZIP을 여기에 끌어 놓기</b><span class="muted">ZIP 안의 ZIP까지 펼쳐서 봅니다.</span>
+      <div class="row"><label class="btn">파일 고르기<input type="file" id="filePick" multiple></label><button id="loadExampleFiles">예시 제출물</button><button id="clearFiles">비우기</button></div></div>
+    <ul id="fileList"></ul>
+  </section>
+  <section class="step">
+    <div class="num">03</div><h2>AI 고르기</h2>
+    <div class="opts">
+      <label><input type="radio" name="mode" value="webllm" checked> 브라우저 안 AI (무료·파일 외부 전송 없음, WebGPU 필요)</label>
+      <select id="model"></select>
+      <progress id="progress" value="0" max="1"></progress><small id="progressText">처음 실행할 때 모델을 한 번 내려받습니다.</small>
+      <label><input type="radio" name="mode" value="api"> API 주소 (OpenAI 호환: OpenAI·Ollama 등, 키는 저장하지 않음)</label>
+      <div id="apiBox" hidden><input id="apiBase" value="http://localhost:11434/v1" aria-label="API 주소"><input id="apiModel" placeholder="모델 이름" aria-label="모델 이름"><input id="apiKey" type="password" placeholder="API 키 (Ollama는 비움)" aria-label="API 키"></div>
+    </div>
+  </section>
+  <section class="step" id="runBox">
+    <div class="num">04</div><h2>검사</h2>
+    <div class="row"><button class="primary" id="run">검사 시작</button><button id="recheck" disabled>파일만 고쳐서 다시 검사</button></div>
+    <p class="muted" style="font-size:14px;margin:10px 0">AI가 하는 일과 코드가 하는 일을 아래에 그대로 보여 줍니다.</p>
+    <ol id="log"></ol>
+  </section>
+  <section class="step full" id="resultBox" hidden>
+    <div class="num">05</div><h2>결과</h2>
+    <div class="row" style="justify-content:space-between;margin:0 0 10px"><div id="summary"></div><button id="copy" hidden>결과를 글로 복사</button></div>
+    <div id="results"></div>
+    <div id="uncovered"></div>
+  </section>
+</div></main>
+<footer class="wrap">요건은 반드시 공지 원문 문장을 인용해야 인정되고, 숫자는 코드가 직접 잽니다. 최종 판단은 공지 원문으로 한 번 더 확인하세요.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

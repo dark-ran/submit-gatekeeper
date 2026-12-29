@@ -1,0 +1,36 @@
+// node test/core.test.mjs
+import assert from 'assert/strict';
+import * as C from '../core.js';
+const N = '③ AI 서비스 소개자료 (PPT 또는 PDF / 5~10페이지 내외)\n④ AI 서비스 시연 동영상 (MP4 / 5분 이내)\n파일명 예시 :\nAI공모전_작품명_참가자명.zip';
+// 요건 검증: 원문에 없는 인용·숫자는 반려
+assert.equal(C.validateRequirement({ kind: 'duration', target: '시연 동영상', quote: 'MP4 / 5분 이내', max: 5, unit: '분' }, N).length, 0);
+assert.ok(C.validateRequirement({ kind: 'duration', target: '시연 동영상', quote: 'MP4 / 3분 이내', max: 3 }, N).length > 0);
+assert.ok(C.validateRequirement({ kind: 'page_count', target: '소개자료', quote: '5~10페이지 내외', max: 12 }, N).length > 0);
+assert.equal(C.validateRequirement({ kind: 'file_format', target: '소개자료', quote: 'PPT 또는 PDF', formats: ['pptx', 'pdf'] }, N).length, 0);
+// 문장 합치기: "파일명 예시 :" 다음 줄과 붙는다
+assert.ok(C.splitSentences(N).some(s => s.text.includes('파일명 예시 : AI공모전_작품명_참가자명.zip')));
+// 파일명 규칙
+assert.equal(C.checkName('AI공모전_문지기_홍길동.zip', 'AI공모전_작품명_참가자명.zip').ok, true);
+assert.equal(C.checkName('AI공모전-문지기-홍길동.zip', 'AI공모전_작품명_참가자명.zip').ok, false);
+assert.equal(C.checkName('AI공모전_문지기_홍길동.7z', 'AI공모전_작품명_참가자명.zip').ok, false);
+// 판정: 내외는 ±20%까지 주의, 넘으면 위반
+const pc = { kind: 'page_count', quote: '5~10페이지 내외', min: 5, max: 10 };
+assert.equal(C.judge(pc, { pages: 10 }).verdict, '통과');
+assert.equal(C.judge(pc, { pages: 12 }).verdict, '주의');
+assert.equal(C.judge(pc, { pages: 13 }).verdict, '위반');
+const du = { kind: 'duration', quote: '5분 이내', max: 5, unit: '분' };
+assert.equal(C.judge(du, { seconds: 299 }).verdict, '통과');
+assert.equal(C.judge(du, { seconds: 320 }).verdict, '위반');
+assert.equal(C.judge({ kind: 'resolution', quote: '권장 해상도는 1920×1080(FHD) 이상', value: '1920×1080' }, { width: 1280, height: 720 }).verdict, '주의');
+assert.equal(C.judge({ kind: 'file_format', formats: ['ppt', 'pdf'] }, { ext: 'pptx' }).verdict, '통과');
+// 묶음 대조
+const files = ['참가신청서_작품소개서.pdf', 'AI서비스소개자료.pdf', 'AI서비스시연영상.mp4'].map(n => ({ name: n, ext: C.extOf(n) }));
+const b = C.matchBundle(['① 참가신청서/작품소개서/개인정보동의서/저작물동의서.pdf', '② AI서비스소개자료.pdf', '③ AI서비스시연영상.mp4', '④ AI서비스구현결과물.zip (또는 구현 자료·링크 안내 파일)'], files);
+assert.deepEqual(b.map(x => !!x.file), [true, true, true, false]);
+// 대상 파일 고르기: 소개자료 쪽수 요건은 신청서가 아닌 소개자료 PDF에
+const flat = files.map(f => ({ ...f, depth: 1, path: f.name }));
+assert.deepEqual(C.candidatesFor({ kind: 'page_count', target: 'AI 서비스 소개자료' }, flat).map(f => f.name), ['AI서비스소개자료.pdf']);
+// 민감정보
+assert.equal(C.scanSecrets('const api_key = "abcdef123456"').length, 1);
+assert.equal(C.scanSecrets('const x = 1').length, 0);
+console.log('core 시험 통과');

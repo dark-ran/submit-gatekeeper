@@ -1,0 +1,202 @@
+// 제출 문지기 - 에이전트 흐름: ①공지→요건 추출(LLM) ②원문 대조·재요청(코드↔LLM) ③빠진 문장 재확인(LLM) ④파일 실측(코드) ⑤판정·필수 항목(코드→LLM 인용 확인)
+import * as C from './core.js';
+import { flatten, measure } from './measure.js';
+import { MODELS, loadWebLLM, chatJSON } from './llm.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let files = [], state = { reqs: null, noticeKey: '', dismissed: [] };
+
+const REQ_SCHEMA = { type: 'object', properties: { requirements: { type: 'array', items: { type: 'object', properties: {
+  kind: { type: 'string', enum: Object.keys(C.KINDS) }, target: { type: 'string' }, quote: { type: 'string' },
+  min: { type: 'number' }, max: { type: 'number' }, unit: { type: 'string' }, formats: { type: 'array', items: { type: 'string' } },
+  pattern: { type: 'string' }, items: { type: 'array', items: { type: 'string' } }, value: { type: 'string' } }, required: ['kind', 'target', 'quote'] } },
+  not_requirements: { type: 'array', items: { type: 'integer' } } }, required: ['requirements'] };
+
+const SYS = `너는 공모전·과제·지원사업 공지에서 "제출물이 지켜야 할 요건"을 뽑는 검사관이다. 번호가 붙은 문장만 근거로 쓴다.
+요건 하나마다 JSON 객체 하나. 반드시 지킬 것:
+- quote: 근거 문장에서 요건 부분을 글자 그대로 복사한다. 요약·번역·띄어쓰기 수정 금지.
+- target: 요건이 적용되는 제출물 이름(공지에 쓰인 이름 그대로, 예: "AI 서비스 소개자료"). 앞 문장의 제목에서 가져와도 된다.
+- 숫자(min·max)는 quote 안에 있는 숫자만 쓴다. "5분 이내"는 max 5, unit "분". "5~10페이지"는 min 5, max 10.
+kind 종류: file_format(형식, formats에 ["pdf","pptx"]처럼 확장자) / file_name(파일명 예시, pattern에 예시 그대로) / page_count(쪽·페이지·매·장) /
+duration(영상 길이, unit 초·분) / file_size(용량, unit KB·MB·GB) / char_count(글자 수) / bundle(묶어 낼 파일 목록, items에 목록 각 줄 그대로) /
+required_sections(문서에 꼭 들어갈 항목, items에 항목 이름) / resolution(해상도, value에 "1920×1080") / no_secrets(개인정보·인증키·비밀번호 포함 금지) /
+deadline(마감) / other(그 밖에 제출물에 대한 요건).
+행사 홍보·시상·문의처·심사 일정처럼 제출물과 관계없는 문장은 뽑지 않는다.`;
+
+const EXAMPLE = `예) 문장 [7] "③ 결과 보고서 (PDF / 20쪽 이내)" →
+{"requirements":[{"kind":"file_format","target":"결과 보고서","quote":"PDF / 20쪽 이내","formats":["pdf"]},{"kind":"page_count","target":"결과 보고서","quote":"PDF / 20쪽 이내","max":20,"unit":"쪽"}]}`;
+
+// ---------- 화면 ----------
+function log(msg, cls = '') { const li = document.createElement('li'); li.className = cls; li.innerHTML = msg; $('#log').append(li); li.scrollIntoView({ block: 'nearest' }); }
+function setBusy(b) { $('#run').disabled = b; $('#recheck').disabled = b || !state.reqs; document.body.classList.toggle('busy', b); }
+
+$('#model').innerHTML = MODELS.map(m => `<option value="${m.id}">${esc(m.label)}</option>`).join('');
+document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => $('#apiBox').hidden = $('input[name=mode]:checked').value !== 'api');
+$('#loadExample').onclick = async () => { $('#notice').value = await (await fetch('examples/공고_예시.txt')).text(); };
+$('#loadExampleFiles').onclick = async () => {
+  const names = ['AI공모전_문지기_홍길동.zip'];
+  files = await Promise.all(names.map(async n => new File([await (await fetch('examples/' + n)).blob()], n)));
+  renderFiles();
+};
+$('#noticeFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const [ff] = await flatten([f]); const m = await measure(ff);
+  $('#notice').value = m.text || '';
+  if (!m.text) alert(m.note || m.error || '글자를 읽지 못했습니다. 공지 내용을 복사해 붙여 넣어 주세요.');
+};
+const drop = $('#drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); files = [...files, ...e.dataTransfer.files]; renderFiles(); };
+$('#filePick').onchange = e => { files = [...files, ...e.target.files]; renderFiles(); e.target.value = ''; };
+$('#clearFiles').onclick = () => { files = []; renderFiles(); };
+function renderFiles() { $('#fileList').innerHTML = files.map(f => `<li>${esc(f.name)} <small>${(f.size / 1048576).toFixed(1)}MB</small></li>`).join('') || '<li class="muted">아직 없음</li>'; }
+renderFiles();
+
+function cfg() {
+  const mode = $('input[name=mode]:checked').value;
+  return mode === 'api' ? { mode, base: $('#apiBase').value.trim(), key: $('#apiKey').value.trim(), model: $('#apiModel').value.trim() } : { mode, model: $('#model').value };
+}
+
+// ---------- ①~③ 요건 추출 ----------
+async function extract(c, notice) {
+  const sents = C.splitSentences(notice);
+  const fmt = arr => arr.map(s => `[${s.id}] ${s.text}`).join('\n');
+  const blks = C.blocks(sents), opts = C.targetOptions(sents);
+  log(`공지를 문장 ${sents.length}개로 나눔 · 요건 단서(숫자+단위, 형식, 파일명, 목록)가 있는 항목 <b>${blks.length}개</b>를 하나씩 AI에게 보냄`);
+  let reqs = [];
+  for (const [k, b] of blks.entries()) {
+    log(`🤖 AI: 항목 ${k + 1}/${blks.length} “${esc(b[0].text.slice(0, 28))}…” 읽는 중`);
+    const hs = C.hints(b);
+    let got = [];
+    if (hs.length) {
+      // 코드가 찾은 후보: AI는 번호마다 요건인지와 대상 제출물만 답한다(값은 코드가 채움 — 작은 모델이 숫자를 옮기다 틀리지 않게).
+      log(`<small>코드가 찾은 후보 ${hs.length}개: ${esc(hs.map(h => C.KINDS[h.kind]).join(', '))} → AI가 요건인지·대상이 무엇인지 판단</small>`, 'sub');
+      const head = C.targetOptions([{ ...b[0], isHead: true }])[1];
+      const hi = Math.max(0, opts.indexOf(head));
+      const d = await chatJSON(c, '너는 공모전 공지를 읽고, 코드가 찾은 요건 후보가 "제출물이 지켜야 할 요건"인지 판단하고, 그 요건이 어느 제출물에 적용되는지 보기에서 번호로 고른다. 상금·인원·일정·연락처·예시 설명은 요건이 아니다.',
+        `제출물 보기:\n${opts.map((o, i) => `${i}. ${o}`).join('\n')}\n\n문장(이 항목의 제목은 보기 ${hi}번. 대부분의 후보는 ${hi}번에 적용된다. 문장이 다른 제출물을 직접 가리킬 때만 다른 번호를 고른다. 쪽수·길이·형식·해상도 후보는 보통 요건이다):\n${fmt(b)}\n\n후보:\n${hs.map((h, i) => `${i + 1}. [${C.KINDS[h.kind]}] "${h.quote.slice(0, 80)}"${h.items ? ' 목록: ' + h.items.join(' | ').slice(0, 160) : ''}`).join('\n')}\n\n후보마다 {"hint":후보번호,"keep":true/false,"target":보기번호}를 decisions에 넣어라.`,
+        { type: 'object', properties: { decisions: { type: 'array', items: { type: 'object', properties: { hint: { type: 'integer' }, keep: { type: 'boolean' }, target: { type: 'integer' } }, required: ['hint', 'keep', 'target'] } } }, required: ['decisions'] });
+      for (const x of d.decisions || []) { const h = hs[x.hint - 1]; if (h && x.keep) got.push({ ...h, target: opts[x.target] ?? opts[hi], by: 'code+ai' }); }
+      const dropped = hs.filter((_, i) => !(d.decisions || []).some(x => x.hint === i + 1 && x.keep));
+      if (dropped.length) log(`<small>AI가 요건 아님으로 뺀 후보: ${esc(dropped.map(h => `[${C.KINDS[h.kind]}] ${h.quote.slice(0, 24)}`).join(' · '))}</small>`, 'sub');
+    }
+    // 후보에 없는 요건(형식이 정해지지 않은 요건)은 AI가 직접 뽑는다.
+    const ask = extra => chatJSON(c, SYS, `${EXAMPLE}\n\n문장:\n${fmt(b)}\n\n${hs.length ? '이미 찾은 요건: ' + got.map(r => `[${C.KINDS[r.kind]}] ${r.quote.slice(0, 30)}`).join(', ') + '\n이것 말고 ' : ''}${extra || '위 문장에서 제출물 요건을 JSON으로. 없으면 빈 배열.'}`, REQ_SCHEMA);
+    const known = [...got];
+    // 숫자 요건(쪽수·길이·용량·글자 수·해상도)은 코드 후보에서만 받는다(작은 모델이 숫자를 지어내지 않게).
+    const NUMERIC = ['page_count', 'duration', 'file_size', 'char_count', 'resolution'];
+    got = ((await ask('숫자 요건(쪽수·길이·용량·글자 수·해상도)은 코드가 이미 찾았으니 내지 말고, 그 밖의 요건(형식, 파일명, 묶음 구성, 필수 항목, 민감정보 금지 등)만 JSON으로. 없으면 빈 배열.')).requirements || []).filter(r => !NUMERIC.includes(r.kind));
+    // ② 코드가 원문과 대조하고, 틀린 것은 반려 이유를 붙여 같은 항목으로 다시 묻는다(최대 2회).
+    for (let round = 1; round <= 2; round++) {
+      const bad = got.map(r => ({ r, errs: C.validateRequirement(r, notice) })).filter(x => x.errs.length);
+      if (!bad.length) break;
+      log(`✋ 코드 검증: ${bad.length}개 반려 → 이유를 붙여 다시 요청 (${round}회차)`, 'warn');
+      bad.slice(0, 3).forEach(x => log(`<small>반려: [${esc(C.KINDS[x.r.kind] || x.r.kind)}] “${esc((x.r.quote || '').slice(0, 40))}” — ${esc(x.errs[0])}</small>`, 'sub'));
+      const fixed = (await ask(`아래 요건은 원문 대조에서 반려됐다. 반려 이유대로 고쳐서 다시 내라. quote는 위 문장을 글자 그대로 복사한다. 근거가 없으면 빼라.\n${bad.map((x, j) => `${j + 1}. ${JSON.stringify(x.r)}\n   반려 이유: ${x.errs.join(' / ')}`).join('\n')}`)).requirements || [];
+      got = [...got.filter(r => !bad.some(x => x.r === r)), ...fixed.filter(r => !NUMERIC.includes(r.kind))];
+    }
+    reqs.push(...known, ...got);
+  }
+  const dropped = reqs.filter(r => C.validateRequirement(r, notice).length);
+  if (dropped.length) log(`끝내 원문과 맞지 않은 요건 ${dropped.length}개는 버림(거짓 요건 방지)`, 'warn');
+  reqs = dedupe(reqs.filter(r => !dropped.includes(r)));
+  const un = C.uncovered(sents, reqs);
+  log(`요건 확정: <b>${reqs.length}개</b> · AI가 요건 아님으로 본 문장 ${un.length}개(아래에 보여 줌)`, 'ok');
+  return { reqs, uncovered: un, sents };
+}
+function dedupe(reqs) {
+  const seen = new Set();
+  return reqs.filter(r => { const k = [r.kind, C.bare(r.target), r.min, r.max, (r.formats || []).map(f => f.toLowerCase().replace(/x$/, '')).sort().join(), (r.items || []).map(C.bare).join(), C.bare(r.pattern)].join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// ---------- ④⑤ 실측·판정 ----------
+async function check(c, reqs) {
+  log(`📏 제출 파일 실측 시작 (${files.length}개 올림)`);
+  const flat = await flatten(files, m => log(m, 'sub'));
+  const meas = new Map();
+  const M = async f => { if (!meas.has(f)) { const m = await measure(f); meas.set(f, m); log(`<small>${esc(f.path)} — ${desc(m)}</small>`, 'sub'); } return meas.get(f); };
+  const rows = [];
+  for (const r of reqs) {
+    const row = { r, results: [] };
+    if (['page_count', 'duration', 'file_size', 'char_count', 'file_format', 'file_name', 'resolution'].includes(r.kind)) {
+      const cand = C.candidatesFor(r, flat);
+      if (!cand.length) row.results.push({ verdict: '확인 못 함', detail: `"${r.target}"에 해당하는 파일을 찾지 못했습니다` });
+      for (const f of cand) row.results.push({ file: f.path, ...C.judge(r, await M(f)) });
+    } else if (r.kind === 'bundle') {
+      const top = Math.min(...flat.map(f => f.depth)), inner = flat.filter(f => f.depth === top + 1).length ? flat.filter(f => f.depth === top + 1) : flat.filter(f => f.depth === top);
+      for (const b of C.matchBundle(r.items, inner))
+        row.results.push(b.file ? { file: b.file.path, verdict: b.score >= 0.8 ? '통과' : '주의', detail: `목록 "${b.item}" ↔ ${b.file.name}${b.score < 0.8 ? ' (이름이 다름, 같은 파일이 맞는지 확인)' : ''}` }
+          : { verdict: '위반', detail: `목록 "${b.item}"에 해당하는 파일이 없습니다` });
+    } else if (r.kind === 'required_sections') {
+      const cand = C.candidatesFor(r, flat).filter(f => ['pdf', 'docx', 'pptx', 'hwpx', 'txt', 'md'].includes(f.ext));
+      if (!cand.length) row.results.push({ verdict: '확인 못 함', detail: `"${r.target}" 문서를 찾지 못했습니다` });
+      for (const f of cand) {
+        const m = await M(f); if (!m.text) { row.results.push({ file: f.path, verdict: '확인 못 함', detail: m.note || m.error || '본문을 읽지 못함' }); continue; }
+        const lines = m.text.split('\n').filter(l => l.trim());
+        for (const hit of C.matchItems(r.items, lines)) {
+          if (hit.found) { row.results.push({ file: f.path, verdict: '통과', detail: `"${hit.item}" ← 본문 "${hit.found.trim().slice(0, 50)}"` }); continue; }
+          log(`🤖 AI: "${esc(hit.item)}" 항목이 ${esc(f.name)}에 있는지 본문을 읽고 판단 중…`);
+          const ans = await chatJSON(c, '너는 문서에 특정 내용이 들어 있는지 확인한다. 있으면 그 내용을 담은 문장을 본문에서 글자 그대로 하나 복사하고, 없으면 found:false.',
+            `찾을 항목: "${hit.item}"\n\n본문(쪽 구분 ===):\n${(m.pageTexts || [m.text]).map((t, i) => `=== ${i + 1}쪽\n${t.slice(0, 700)}`).join('\n').slice(0, 5000)}\n\nJSON: {"found":true/false,"quote":"본문 문장 그대로","page":쪽번호}`,
+            { type: 'object', properties: { found: { type: 'boolean' }, quote: { type: 'string' }, page: { type: 'integer' } }, required: ['found'] });
+          const real = ans.found && ans.quote && C.norm(ans.quote).length >= 6 && C.norm(m.text).includes(C.norm(ans.quote));
+          row.results.push({ file: f.path, verdict: real ? '통과' : '위반', detail: real ? `"${hit.item}" ← AI가 찾은 본문 "${ans.quote.slice(0, 60)}" (${ans.page || '?'}쪽, 원문 대조 확인)` : `"${hit.item}" 항목을 본문에서 찾지 못했습니다${ans.found ? ' (AI가 있다고 했지만 인용문이 본문에 없어 인정 안 함)' : ''}` });
+        }
+      }
+    } else if (r.kind === 'no_secrets') {
+      const textual = flat.filter(f => /^(js|mjs|ts|py|ipynb|json|env|txt|md|html|css|java|kt|c|cpp|go|rs|yml|yaml|toml|cfg|ini|sh)$/.test(f.ext) || f.name === '.env');
+      let n = 0;
+      for (const f of textual) { const hits = C.scanSecrets(await f.blob.text()); n += hits.length; hits.forEach(h => row.results.push({ file: f.path, verdict: '위반', detail: `${h.label} (${h.line}번째 줄, ${h.sample})` })); }
+      if (!n) row.results.push({ verdict: '통과', detail: `코드·글 파일 ${textual.length}개에서 키·비밀번호·주민번호·전화번호 꼴을 찾지 못함` });
+    } else row.results.push({ verdict: '직접 확인', detail: '파일만으로는 잴 수 없는 요건입니다' });
+    rows.push(row);
+  }
+  return rows;
+}
+function desc(m) {
+  if (m.error) return m.error;
+  const p = [];
+  if (m.pages != null) p.push(`${m.pages}쪽`); if (m.seconds != null) p.push(`${Math.floor(m.seconds / 60)}분 ${Math.round(m.seconds % 60)}초`);
+  if (m.width) p.push(`${m.width}×${m.height}`); if (m.chars != null) p.push(`${m.chars.toLocaleString()}자`);
+  p.push(m.bytes >= 1048576 ? `${(m.bytes / 1048576).toFixed(1)}MB` : `${Math.ceil(m.bytes / 1024)}KB`);
+  return p.join(' · ') + (m.note ? ` (${m.note})` : '');
+}
+
+// ---------- 결과 ----------
+const ORDER = { '위반': 0, '주의': 1, '확인 못 함': 2, '직접 확인': 3, '통과': 4 };
+function worst(rs) { return rs.map(x => x.verdict).sort((a, b) => ORDER[a] - ORDER[b])[0]; }
+function render(rows, uncovered) {
+  rows.sort((a, b) => ORDER[worst(a.results)] - ORDER[worst(b.results)]);
+  const cnt = v => rows.filter(r => worst(r.results) === v).length;
+  $('#summary').innerHTML = ['위반', '주의', '확인 못 함', '직접 확인', '통과'].map(v => `<span class="pill v${ORDER[v]}">${v} ${cnt(v)}</span>`).join('');
+  $('#results').innerHTML = rows.map(({ r, results }) => `<article class="card v${ORDER[worst(results)]}">
+    <header><span class="pill v${ORDER[worst(results)]}">${worst(results)}</span> <b>${esc(r.target)}</b> · ${esc(C.KINDS[r.kind])}</header>
+    <blockquote>공지: “${esc(r.quote)}”</blockquote>
+    <ul>${results.map(x => `<li class="v${ORDER[x.verdict]}"><span>${x.verdict}</span> ${x.file ? `<code>${esc(x.file)}</code> ` : ''}${esc(x.detail)}</li>`).join('')}</ul></article>`).join('');
+  $('#uncovered').innerHTML = uncovered.length ? `<h3>AI가 요건이 아니라고 본 문장 ${uncovered.length}개 <small>— 숫자·형식 단어가 있어 한 번 더 보여 드립니다. 요건이면 직접 확인하세요.</small></h3><ul>${uncovered.map(s => `<li><small>${s.line}행</small> ${esc(s.text)}</li>`).join('')}</ul>` : '';
+  state.report = rows.map(({ r, results }) => `- [${worst(results)}] ${r.target} · ${C.KINDS[r.kind]} — 공지 “${r.quote}”\n${results.map(x => `  - ${x.verdict}: ${x.file ? x.file + ' ' : ''}${x.detail}`).join('\n')}`).join('\n');
+  $('#copy').hidden = false; $('#resultBox').hidden = false;
+}
+$('#copy').onclick = () => navigator.clipboard.writeText('# 제출 문지기 점검 결과\n' + state.report).then(() => $('#copy').textContent = '복사됨');
+
+async function run(reExtract) {
+  const notice = $('#notice').value.trim();
+  if (!notice) return alert('공지 내용을 넣어 주세요.');
+  if (!files.length) return alert('제출할 파일(또는 ZIP)을 올려 주세요.');
+  setBusy(true); $('#log').innerHTML = ''; const t0 = performance.now();
+  try {
+    const c = cfg();
+    if (c.mode === 'webllm') { log('AI 모델 준비 중 (처음 한 번만 내려받고, 이후엔 브라우저에 저장된 것을 씁니다)…'); await loadWebLLM(c.model, (t, p) => { $('#progress').value = p; $('#progressText').textContent = t; }); }
+    if (reExtract || state.noticeKey !== notice) { state.ex = await extract(c, notice); state.reqs = state.ex.reqs; state.noticeKey = notice; }
+    else log('공지가 그대로여서 확정된 요건을 다시 씁니다 → 파일만 다시 잼');
+    render(await check(c, state.reqs), state.ex.uncovered);
+    log(`완료 · ${((performance.now() - t0) / 1000).toFixed(1)}초`, 'ok');
+  } catch (e) { log('오류: ' + esc(e.message), 'err'); console.error(e); }
+  setBusy(false);
+}
+$('#run').onclick = () => run(true);
+$('#recheck').onclick = () => run(false);
+window.__run = run; // 자동 시험용
+window.__extract = async notice => { const c = cfg(); if (c.mode === 'webllm') await loadWebLLM(c.model); return (await extract(c, notice)).reqs; };
