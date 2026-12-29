@@ -34,11 +34,9 @@ function setBusy(b) { $('#run').disabled = b; $('#recheck').disabled = b || !sta
 $('#model').innerHTML = MODELS.map(m => `<option value="${m.id}">${esc(m.label)}</option>`).join('');
 document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => $('#apiBox').hidden = $('input[name=mode]:checked').value !== 'api');
 $('#loadExample').onclick = async () => { $('#notice').value = await (await fetch('examples/공고_예시.txt')).text(); };
-$('#loadExampleFiles').onclick = async () => {
-  const names = ['AI공모전_문지기_홍길동.zip'];
-  files = await Promise.all(names.map(async n => new File([await (await fetch('examples/' + n)).blob()], n)));
-  renderFiles();
-};
+const loadEx = async path => { const n = path.split('/').pop(); files = [new File([await (await fetch('examples/' + path)).blob()], n)]; renderFiles(); };
+$('#loadExampleFiles').onclick = () => loadEx('AI공모전_문지기_홍길동.zip');
+$('#loadFixedFiles').onclick = () => loadEx('고친예시/AI공모전_문지기_홍길동.zip');
 $('#noticeFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   const [ff] = await flatten([f]); const m = await measure(ff);
