@@ -1,0 +1,63 @@
+[
+ {
+  "kind": "file_format",
+  "target": "참가신청서",
+  "quote": "한글 작성파일(HWPX)",
+  "formats": [
+   "hwpx"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "참가신청서",
+  "quote": "스캔본(PDF)",
+  "formats": [
+   "pdf"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "이용허락 동의서",
+  "quote": "한글 작성파일(HWPX)",
+  "formats": [
+   "hwpx"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "이용허락 동의서",
+  "quote": "스캔본(PDF)",
+  "formats": [
+   "pdf"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "개인정보 수집·이용 동의서",
+  "quote": "한글 작성파일(HWPX)",
+  "formats": [
+   "hwpx"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "개인정보 수집·이용 동의서",
+  "quote": "스캔본(PDF)",
+  "formats": [
+   "pdf"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "법령 개정안",
+  "quote": "한글파일(HWPX)로 제출",
+  "formats": [
+   "hwpx"
+  ]
+ },
+ {
+  "kind": "no_secrets",
+  "target": "법령 개정안",
+  "quote": "참가자의 신원을 특정할 수 있는 정보를 포함하여서는 안됨"
+ }
+]

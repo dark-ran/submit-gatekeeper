@@ -1,0 +1,39 @@
+[
+ {
+  "kind": "page_count",
+  "target": "사진 자료",
+  "quote": "스티尔 사진 5장 이상 (필수/300dpi 이상)",
+  "min": 5,
+  "unit": "장"
+ },
+ {
+  "kind": "page_count",
+  "target": "감독 사진",
+  "quote": "1장 (필수/300dpi 이상)",
+  "min": 1,
+  "unit": "장"
+ },
+ {
+  "kind": "page_count",
+  "target": "포스터",
+  "quote": "1장 이상 (선택/300dpi 이상)",
+  "min": 1,
+  "unit": "장"
+ },
+ {
+  "kind": "duration",
+  "target": "홍보용 클립(트레일러 등)",
+  "quote": "홍보용 영상 파일 (선택/mov, avi/3분 이내",
+  "max": 3,
+  "unit": "분"
+ },
+ {
+  "kind": "file_format",
+  "target": "홍보용 클립(트레일러 등)",
+  "quote": "홍보용 영상 파일 (선택/mov, avi/3분 이내",
+  "formats": [
+   "mov",
+   "avi"
+  ]
+ }
+]

@@ -1,0 +1,57 @@
+[
+ {
+  "kind": "file_format",
+  "target": "논문",
+  "quote": ".hwp 또는 .docx (최종 확인용 PDF 병행 제출 권장)",
+  "formats": [
+   "hwp",
+   "docx"
+  ]
+ },
+ {
+  "kind": "page_count",
+  "target": "논문",
+  "quote": "A4 15–18쪽 권장, 최대 20쪽 (200자 원고지 약 150–170매)",
+  "min": 15,
+  "max": 20,
+  "unit": "쪽"
+ },
+ {
+  "kind": "char_count",
+  "target": "논문",
+  "quote": "800–1,200자",
+  "min": 800,
+  "max": 1200,
+  "unit": "자"
+ },
+ {
+  "kind": "char_count",
+  "target": "논문",
+  "quote": "200–300 words",
+  "min": 200,
+  "max": 300,
+  "unit": "words"
+ },
+ {
+  "kind": "required_sections",
+  "target": "논문",
+  "quote": "제목, 초록, 본문, 각주, 참고문헌, 표·그림, 국문 주제어, 영문 주제어, 국문초록, 영문초록",
+  "items": [
+   "제목",
+   "초록",
+   "본문",
+   "각주",
+   "참고문헌",
+   "표·그림",
+   "국문 주제어",
+   "영문 주제어",
+   "국문초록",
+   "영문초록"
+  ]
+ },
+ {
+  "kind": "file_name",
+  "target": "생성형 AI 활용 공개문",
+  "quote": "「생성형 AI 활용 공개문」에 반드시 명시하여 제출해야 한다"
+ }
+]

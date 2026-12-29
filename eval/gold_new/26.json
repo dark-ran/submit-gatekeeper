@@ -1,0 +1,28 @@
+[
+ {
+  "kind": "file_format",
+  "target": "Le visuel principal",
+  "quote": "format de livraison : fichier PDF haute définition, préparé\npour l’impression.",
+  "formats": [
+   "pdf"
+  ]
+ },
+ {
+  "kind": "bundle",
+  "target": "Le dossier",
+  "quote": "Le dossier devra comprendre :",
+  "items": [
+   "le projet au format numérique prévu à l’article 6",
+   "les fichiers sources demandés",
+   "une courte présentation de la démarche artistique et des intentions de la création",
+   "une attestation sur l’honneur",
+   "le présent règlement daté et signé",
+   "la déclaration relative à l’utilisation substantielle d’outils d’intelligence artificielle"
+  ]
+ },
+ {
+  "kind": "no_secrets",
+  "target": "le visuel principal",
+  "quote": "Aucune signature ni aucun élément permettant d’identifier\nle candidat ne devra apparaître sur le visuel principal\nsoumis au jury."
+ }
+]

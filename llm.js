@@ -1,9 +1,9 @@
 // LLM 연결: 기본은 브라우저 안 WebLLM(파일·공지가 밖으로 나가지 않음), 선택으로 OpenAI 호환 주소(OpenAI·Ollama 등)+사용자 키.
 let engine = null, engineModel = null;
 export const MODELS = [
-  { id: 'Qwen3.5-4B-q4f32_1-MLC', label: 'Qwen3.5 4B (권장)' },
-  { id: 'Qwen3.5-9B-q4f32_1-MLC', label: 'Qwen3.5 9B (더 정확, 큰 GPU)' },
-  { id: 'Qwen3.5-2B-q4f32_1-MLC', label: 'Qwen3.5 2B (빠름, 작은 GPU)' },
+  { id: 'Qwen3.5-4B-q4f32_1-MLC', label: 'Qwen3.5 4B (권장, 처음 한 번 약 2.4GB 내려받음)' },
+  { id: 'Qwen3.5-9B-q4f32_1-MLC', label: 'Qwen3.5 9B (큰 GPU, 약 5.0GB)' },
+  { id: 'Qwen3.5-2B-q4f32_1-MLC', label: 'Qwen3.5 2B (작은 GPU, 약 1.1GB)' },
 ];
 
 export async function loadWebLLM(model, onProgress) {
@@ -15,11 +15,11 @@ export async function loadWebLLM(model, onProgress) {
 }
 
 // cfg: {mode:'webllm', model} | {mode:'api', base, key, model}
-export async function chatJSON(cfg, system, user, schema) {
-  const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
+export async function chatJSON(cfg, system, user, schema, retry = 1) {
+  const messages = [{ role: 'system', content: system + '\n답은 JSON 객체 하나로만 한다.' }, { role: 'user', content: user }];
   let text;
   if (cfg.mode === 'webllm') {
-    const r = await engine.chat.completions.create({ messages, temperature: 0, max_tokens: 1500, response_format: { type: 'json_object', schema: JSON.stringify(schema) }, extra_body: { enable_thinking: false } });
+    const r = await engine.chat.completions.create({ messages, temperature: 0, max_tokens: 2500, response_format: { type: 'json_object', schema: JSON.stringify(schema) }, extra_body: { enable_thinking: false } });
     text = r.choices[0].message.content;
   } else {
     const res = await fetch(cfg.base.replace(/\/$/, '') + '/chat/completions', {
@@ -31,5 +31,8 @@ export async function chatJSON(cfg, system, user, schema) {
   }
   text = text.replace(/<think>[\s\S]*?<\/think>/g, '');
   const m = text.match(/\{[\s\S]*\}/);
-  try { return JSON.parse(m ? m[0] : text); } catch { return { _raw: text }; }
+  try { return JSON.parse(m ? m[0] : text); } catch {
+    if (retry > 0) return chatJSON(cfg, system, user, schema, retry - 1);
+    throw new Error('AI 답을 JSON으로 읽지 못했습니다: ' + text.slice(0, 80));
+  }
 }

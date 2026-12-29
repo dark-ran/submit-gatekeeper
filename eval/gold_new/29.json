@@ -1,0 +1,60 @@
+[
+ {
+  "kind": "duration",
+  "target": "AI 단편영화/드라마",
+  "quote": "[그림: AI 단편영화/드라마 16:9, 1~10분. AI 숏드라마 9:16, 1~3분.]",
+  "min": 1,
+  "max": 10,
+  "unit": "분"
+ },
+ {
+  "kind": "duration",
+  "target": "AI 숏드라마",
+  "quote": "[그림: AI 단편영화/드라마 16:9, 1~10분. AI 숏드라마 9:16, 1~3분.]",
+  "min": 1,
+  "max": 3,
+  "unit": "분"
+ },
+ {
+  "kind": "duration",
+  "target": "AI 브랜드 필름",
+  "quote": "[그림: AI 브랜드 필름 16:9, 15~60초. AI 숏폼 광고 9:16, 15~60초.]",
+  "min": 15,
+  "max": 60,
+  "unit": "초"
+ },
+ {
+  "kind": "duration",
+  "target": "AI 숏폼 광고",
+  "quote": "[그림: AI 브랜드 필름 16:9, 15~60초. AI 숏폼 광고 9:16, 15~60초.]",
+  "min": 15,
+  "max": 60,
+  "unit": "초"
+ },
+ {
+  "kind": "file_format",
+  "target": "영상",
+  "quote": "MP4 · FHD 이상 · 2GB 이내",
+  "formats": [
+   "mp4"
+  ]
+ },
+ {
+  "kind": "resolution",
+  "target": "영상",
+  "quote": "MP4 · FHD 이상 · 2GB 이내",
+  "value": "1920×1080"
+ },
+ {
+  "kind": "file_size",
+  "target": "영상",
+  "quote": "MP4 · FHD 이상 · 2GB 이내",
+  "max": 2,
+  "unit": "GB"
+ },
+ {
+  "kind": "no_secrets",
+  "target": "영상",
+  "quote": "이름, 서명, SNS 계정, 자체 로고, 워터마크 등 참가자나 팀을 식별할 수 있는 표시는 넣을 수 없습니다."
+ }
+]

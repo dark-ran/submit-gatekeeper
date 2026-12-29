@@ -1,0 +1,75 @@
+[
+ {
+  "kind": "duration",
+  "target": "영상",
+  "quote": "15~60초",
+  "min": 15,
+  "max": 60,
+  "unit": "초"
+ },
+ {
+  "kind": "file_format",
+  "target": "영상",
+  "quote": "MP4 / 9:16 권장 (16:9 허용)",
+  "formats": [
+   "mp4"
+  ]
+ },
+ {
+  "kind": "resolution",
+  "target": "영상",
+  "quote": "9:16 권장 (16:9 허용",
+  "value": "9:16 (16:9)"
+ },
+ {
+  "kind": "file_format",
+  "target": "영상",
+  "quote": "adobaRo AIGC Studio / Studio 제작 영상 포함 필수",
+  "formats": [
+   "adobaRo AIGC Studio / Studio"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "공모전 출품작",
+  "quote": "영상 길이 15~60초 / 파일 형식 MP4 / 권장 화면비 9:16 (허용: 16:9) / 최종 해상도 720p 이상 / 최대 파일 용량 500MB",
+  "formats": [
+   "mp4"
+  ]
+ },
+ {
+  "kind": "duration",
+  "target": "공모전 출품작",
+  "quote": "영상 길이 15~60초",
+  "min": 15,
+  "max": 60,
+  "unit": "초"
+ },
+ {
+  "kind": "resolution",
+  "target": "공모전 출품작",
+  "quote": "최종 해상도 720p 이상",
+  "value": "720p"
+ },
+ {
+  "kind": "file_size",
+  "target": "공모전 출품작",
+  "quote": "최대 파일 용량 500MB",
+  "max": 500,
+  "unit": "MB"
+ },
+ {
+  "kind": "duration",
+  "target": "출품작",
+  "quote": "15~60초",
+  "min": 15,
+  "max": 60,
+  "unit": "초"
+ },
+ {
+  "kind": "resolution",
+  "target": "출품작",
+  "quote": "9:16 권장",
+  "value": "9:16"
+ }
+]

@@ -1,0 +1,11 @@
+[
+ {
+  "kind": "duration",
+  "quote": "15초 내외",
+  "unit": "초",
+  "max": 15,
+  "min": 15,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ }
+]

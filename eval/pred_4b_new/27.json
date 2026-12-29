@@ -1,0 +1,90 @@
+[
+ {
+  "kind": "file_format",
+  "quote": "파일 형식                 .hwp 또는 .docx (최종 확인용 PDF 병행 제출 권장)",
+  "formats": [
+   "pdf"
+  ],
+  "target": "원고 규격 국내 주요 신학·종교학 학술지의 표준 투고규",
+  "reason": "요건"
+ },
+ {
+  "kind": "page_count",
+  "quote": "18쪽 ",
+  "unit": "쪽",
+  "max": 18,
+  "target": "원고 규격 국내 주요 신학·종교학 학술지의 표준 투고규",
+  "reason": "요건"
+ },
+ {
+  "kind": "page_count",
+  "quote": "20쪽 ",
+  "unit": "쪽",
+  "max": 20,
+  "target": "원고 규격 국내 주요 신학·종교학 학술지의 표준 투고규",
+  "reason": "요건"
+ },
+ {
+  "kind": "page_count",
+  "quote": "170매",
+  "unit": "매",
+  "max": 170,
+  "target": "원고 규격 국내 주요 신학·종교학 학술지의 표준 투고규",
+  "reason": "요건"
+ },
+ {
+  "kind": "bundle",
+  "quote": "「AI와 신학」 논문 공모전 · CPU AI 설교연구소 · 미주복음방송(KGBC)      api@cpu.edu · cpuai.org",
+  "items": [
+   "「AI와 신학」 논문 공모전 · CPU AI 설교연구소 · 미주복음방송(KGBC)      api@cpu.edu · cpuai.org",
+   "파일 형식                 .hwp 또는 .docx (최종 확인용 PDF 병행 제출 권장)"
+  ],
+  "target": "원고 규격 국내 주요 신학·종교학 학술지의 표준 투고규",
+  "reason": "요건"
+ },
+ {
+  "kind": "bundle",
+  "quote": "제출 방법                      이메일 접수 — api@cpu.edu",
+  "items": [
+   "제출 방법                      이메일 접수 — api@cpu.edu",
+   "「AI와 신학」 논문 공모전 · CPU AI 설교연구소 · 미주복음방송(KGBC)       api@cpu.edu · cpuai.org"
+  ],
+  "target": "생성형 AI 활용 공개문 — 생성형 AI를 사용한 경우",
+  "reason": "요건"
+ },
+ {
+  "kind": "required_sections",
+  "target": "생성형 AI 활용에 관한 연구윤리 규정",
+  "quote": "사용 모델",
+  "items": [
+   "사용 모델"
+  ]
+ },
+ {
+  "kind": "required_sections",
+  "target": "생성형 AI 활용에 관한 연구윤리 규정",
+  "quote": "서비스명 / 모델명 / 버전 또는 접근일",
+  "items": [
+   "서비스명 / 모델명 / 버전 또는 접근일"
+  ]
+ },
+ {
+  "kind": "page_count",
+  "quote": "15쪽",
+  "unit": "쪽",
+  "max": 15,
+  "target": "원고 규격 국내 주요 신학·종교학 학술지의 표준 투고규",
+  "reason": "요건"
+ },
+ {
+  "kind": "bundle",
+  "quote": "이메일                        api@cpu.edu (원고 접수 및 문의 공통)",
+  "items": [
+   "이메일                        api@cpu.edu (원고 접수 및 문의 공통)",
+   "홈페이지                       cpuai.org",
+   "「AI와 신학」 논문 공모전 · CPU AI 설교연구소 · 미주복음방송(KGBC)             api@cpu.edu · cpuai.org"
+  ],
+  "target": "제출 서류",
+  "reason": "요건"
+ }
+]

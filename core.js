@@ -41,12 +41,14 @@ const START = /^([①-⑳○※•▶■□◦]|\d+\.\s|\[|[-–]\s)/, HEAD = /^
 export const bare = s => (s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
 
 // 2) LLM이 낸 요건을 공지 원문과 대조한다. 틀리면 이유를 돌려주고 LLM이 다시 낸다.
-const NUM = s => (String(s).match(/\d+(?:\.\d+)?/g) || []).map(Number);
+const NUM = s => (String(s).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) || []).map(Number);
+const FMT_ALIAS = { hwp: /한글|hwp/i, hwpx: /한글|hwp/i, docx: /워드|word|doc/i, doc: /워드|word|doc/i, pptx: /파워포인트|ppt/i, ppt: /파워포인트|ppt/i };
 export function validateRequirement(r, noticeText) {
   const errs = [];
   if (!KINDS[r.kind]) errs.push(`kind "${r.kind}"는 없는 종류입니다. ${Object.keys(KINDS).join(', ')} 중 하나`);
   if (!r.quote || bare(r.quote).length < 2 || !bare(noticeText).includes(bare(r.quote))) errs.push('quote가 공지 원문에 글자 그대로 없습니다. 원문 문장을 그대로 옮기세요');
-  const qn = NUM(r.quote);
+  let qn = NUM(r.quote);
+  if (r.kind === 'duration') qn = [...qn, ...qn.map(n => n * 60), ...qn.map(n => n * 3600)]; // "3분~5분"은 초로 바꿔 둔다
   for (const k of ['min', 'max']) if (r[k] != null && r[k] !== '' && !qn.includes(Number(r[k]))) errs.push(`${k}=${r[k]}가 인용문 속 숫자 ${JSON.stringify(qn)}에 없습니다`);
   if (['page_count', 'duration', 'file_size', 'char_count'].includes(r.kind) && r.min == null && r.max == null) errs.push('min 또는 max 숫자가 필요합니다');
   const UNIT = { page_count: /쪽|페이지|매|장|p|页/i, duration: /분|초|시간|分钟|秒/, file_size: /[KMG]B|메가|기가/i, char_count: /자/, resolution: /\d{3,4}\s*[x×*X]\s*\d{3,4}|FHD|HD|4K|\d{3,4}p/i };
@@ -55,7 +57,7 @@ export function validateRequirement(r, noticeText) {
   if (r.kind === 'file_size' && r.unit && !/^(KB|MB|GB)$/i.test(r.unit)) errs.push('file_size의 unit은 KB·MB·GB');
   if (r.kind === 'file_format' && !(r.formats || []).length) errs.push('formats 배열(예: ["pdf"])이 필요합니다');
   if (r.kind === 'file_format' && (r.formats || []).some(f => !EXTS.includes(String(f).toLowerCase().replace('.', '')))) errs.push(`formats에는 확장자만 씁니다(${EXTS.slice(0, 12).join(', ')} 등)`);
-  if (r.kind === 'file_format') for (const f of r.formats || []) if (!norm(r.quote).toLowerCase().includes(f.toLowerCase().replace('.', '').replace(/(ppt|doc|hwp|xls)x$/, '$1'))) errs.push(`형식 ${f}가 인용문에 없습니다`);
+  if (r.kind === 'file_format') for (const f of r.formats || []) { const e = String(f).toLowerCase().replace('.', ''); if (!norm(r.quote).toLowerCase().includes(e.replace(/(ppt|doc|hwp|xls)x$/, '$1')) && !FMT_ALIAS[e]?.test(r.quote)) errs.push(`형식 ${f}가 인용문에 없습니다`); }
   if (r.kind === 'file_name' && !r.pattern) errs.push('pattern(공지에 적힌 파일명 예시 그대로)이 필요합니다');
   if (r.kind === 'file_name' && r.pattern && !bare(noticeText).includes(bare(r.pattern))) errs.push('pattern이 공지에 글자 그대로 없습니다');
   if (['bundle', 'required_sections'].includes(r.kind) && !(r.items || []).length) errs.push('items 배열이 필요합니다');
@@ -93,7 +95,7 @@ export function checkName(fileName, pattern) {
 const KIND_EXT = { page_count: ['pdf', 'docx', 'pptx', 'hwpx'], duration: ['mp4', 'mov', 'webm', 'avi', 'mkv'], resolution: ['mp4', 'mov', 'webm', 'jpg', 'jpeg', 'png'], char_count: ['pdf', 'docx', 'hwpx', 'txt', 'md'], required_sections: ['pdf', 'docx', 'hwpx', 'pptx', 'txt', 'md'] };
 const WORD_EXT = [[/영상|동영상|비디오|mp4|시연/i, ['mp4', 'mov', 'webm', 'avi', 'mkv']], [/pdf/i, ['pdf']], [/ppt|발표/i, ['pptx', 'pdf']], [/zip|압축/i, ['zip']], [/이미지|사진|jpg|png/i, ['jpg', 'jpeg', 'png']], [/hwp|한글/i, ['hwp', 'hwpx']], [/docx|워드/i, ['docx']]];
 export function candidatesFor(r, files) {
-  if (/^제출물 전체|접수|제출\s*방법|참가\s*방법|응모\s*방법|제출\s*서류|제출물$/.test(r.target || '')) { const top = files.filter(f => !f.isDir && f.depth === Math.min(...files.map(x => x.depth))); return r.kind === 'file_format' ? top : top.filter(f => (KIND_EXT[r.kind] || [f.ext]).includes(f.ext)); }
+  if (/^제출물 전체|접수|제출\s*방법|참가\s*방법|응모\s*방법|제출\s*서류|제출물$/.test(r.target || '')) { const top = files.filter(f => !f.isDir && f.depth === Math.min(...files.map(x => x.depth))); if (['file_format', 'file_size', 'file_name'].includes(r.kind)) return top; return files.filter(f => !f.isDir && (KIND_EXT[r.kind] || []).includes(f.ext)); }
   let exts = KIND_EXT[r.kind] || null;
   for (const [re, ex] of WORD_EXT) if (re.test(r.target || '')) { exts = exts ? exts.filter(e => ex.includes(e)) : ex; if (!exts.length) exts = ex; break; }
   if (r.kind === 'file_name' && r.pattern) exts = [extOf(r.pattern)].filter(Boolean);
@@ -164,7 +166,7 @@ export function judge(r, m) {
       if (!m.width) return { verdict: '확인 못 함', detail: '해상도를 읽지 못했습니다' };
       const [w, h] = (String(r.value || '').match(/(\d{3,5})\s*[x×*]\s*(\d{3,5})/) || []).slice(1).map(Number);
       if (!w) return { verdict: '확인 못 함', detail: '공지의 해상도 값을 읽지 못했습니다' };
-      const ok = Math.max(m.width, m.height) >= Math.max(w, h) && Math.min(m.width, m.height) >= Math.min(w, h);
+      const ok = /\d{3,4}\s*[x×*X]\s*\d{3,4}/.test(r.quote || '') ? m.width >= w && m.height >= h : Math.max(m.width, m.height) >= Math.max(w, h) && Math.min(m.width, m.height) >= Math.min(w, h);
       return { verdict: ok ? '통과' : (/권장/.test(r.quote) ? '주의' : '위반'), detail: `${m.width}×${m.height}` };
     }
     default: return { verdict: '확인 못 함', detail: '자동으로 잴 수 없는 요건' };
@@ -178,15 +180,16 @@ export function matchItems(items, haystackList) {
     const key = norm(it).replace(/^[①-⑳\d.)\s]+/, '');
     const words = key.split(/[\/·,및]/).filter(w => w.length >= 2);
     const ok = h => h.includes(key) || (words.length > 1 && words.every(w => h.includes(w)));
-    // 제목처럼 짧은 줄을 먼저 보고, 없으면 본문 전체에서 찾는다.
-    let hit = hs.findIndex(h => h.length <= 40 && ok(h)); if (hit < 0) hit = hs.findIndex(ok);
+    // 제목처럼 짧은 줄만 본다. 본문 문장 속 낱말은 그 내용이 있다는 뜻이 아니므로 AI 판단으로 넘긴다.
+    const lead = h => h.replace(/^[\d①-⑳.)\-–•·□■\s]+/, '');
+    const hit = hs.findIndex(h => h.length <= 40 && ok(h) && (lead(h).startsWith(key) || lead(h).startsWith(words[0] || key)));
     return { item: it, found: hit >= 0 ? haystackList[hit] : null };
   });
 }
 
 // 8) "검사 안 한 문장": 요건 단서가 있는데 어떤 요건의 인용문에도 쓰이지 않은 문장(거짓 통과를 막기 위해 보여 준다).
 export function uncovered(sentences, reqs) {
-  const qs = reqs.map(r => bare(r.quote));
+  const qs = reqs.flatMap(r => [r.quote, ...(r.items || [])].map(bare));
   return sentences.filter(s => s.cue && !qs.some(q => q && (bare(s.text).includes(q) || q.includes(bare(s.text)))));
 }
 
@@ -210,13 +213,13 @@ export function hints(block) {
     let m;
     const range = (re, kind, unitIdx) => { const r = new RegExp(re, 'g'); while ((m = r.exec(t))) {
       const [q, a, b, u, w] = [m[0], m[1], m[2], m[unitIdx], m[unitIdx + 1] || ''];
-      const h = { kind, quote: q, unit: u };
-      if (b) { h.min = +a; h.max = +b; } else if (/이상|넘게|초과|以上/.test(w)) h.min = +a; else h.max = +a;
+      const h = { kind, quote: q, unit: u }, N = v => +String(v).replace(/,/g, '');
+      if (b) { h.min = N(a); h.max = N(b); } else if (/이상|넘게|초과|以上/.test(w)) h.min = N(a); else if (/내외|정도|안팎|左右/.test(w)) h.min = h.max = N(a); else h.max = N(a);
       // 제한 표현·범위·분량 맥락이 없으면 요건 후보가 아니다(웹페이지의 '718KB', 행사 '1시간' 같은 잡음 제외).
       if (!b && !w && !CTX[kind].test(t)) continue;
       out.push(h); } };
-    for (const x of t.matchAll(/(\d+)\s*(분|초)\s*(?:부터|에서)?\s*[~∼\-]\s*(\d+)\s*(분|초)/g)) { const sec = (v, u) => u === '분' ? v * 60 : v; out.push({ kind: 'duration', quote: x[0], min: sec(+x[1], x[2]), max: sec(+x[3], x[4]), unit: '초' }); }
-    if (!/(\d+)\s*(분|초)\s*(?:부터|에서)?\s*[~∼\-]\s*(\d+)\s*(분|초)/.test(t))
+    for (const x of t.matchAll(/(\d+)\s*(분|초)\s*(?:(?:부터|에서)?\s*[~∼\-]|이상\s*[~∼\-]?)\s*(\d+)\s*(분|초)(?:\s*(?:이내|이하|미만))?/g)) { const sec = (v, u) => u === '분' ? v * 60 : v; out.push({ kind: 'duration', quote: x[0], min: sec(+x[1], x[2]), max: sec(+x[3], x[4]), unit: '초' }); }
+    if (!/(\d+)\s*(분|초)\s*(?:(?:부터|에서)?\s*[~∼\-]|이상\s*[~∼\-]?)\s*(\d+)\s*(분|초)/.test(t))
     range('(\\d+)\\s*(?:[~∼\\-]\\s*(\\d+))?\\s*(분|초|分钟|秒)\\s*(이내|이하|미만|내외|이상|넘지|정도|안팎|以内|以上|左右)?', 'duration', 3);
     range('(\\d+)\\s*(?:[~∼\\-]\\s*(\\d+))?\\s*(쪽|페이지|매|장|p|页)(?![가-힣a-z])\\s*(이내|이하|미만|내외|이상|정도|안팎|以内|以上)?', 'page_count', 3);
     range('(\\d[\\d,]*)\\s*(?:[~∼\\-]\\s*(\\d[\\d,]*))?\\s*(자)\\s*(이내|이하|미만|내외|이상)', 'char_count', 3);
@@ -234,7 +237,7 @@ export function hints(block) {
     if (fm.length) out.push({ kind: 'file_format', quote: t, formats: fm });
     if (/(개인정보|인증키|API\s*키|비밀번호|토큰)/i.test(t) && /(포함|노출|기재|삭제|주의)/.test(t)) out.push({ kind: 'no_secrets', quote: t });
   }
-  const files = sents.filter(t => /^[①-⑳\d]?[.)]?\s*[^\s].*\.[a-z0-9]{2,4}(\s*\(.*\))?$/i.test(t) && !/예시/.test(t));
+  const files = sents.filter(t => /^[①-⑳\d]?[.)]?\s*[^\s].*\.[a-z][a-z0-9]{1,3}(\s*\(.*\))?$/i.test(t) && !/예시/.test(t));
   if (files.length >= 2) out.push({ kind: 'bundle', quote: files[0], items: files });
   const secs = sents.map(t => t.match(/^[-–•·]\s*([^:：]{2,18})\s*[:：]/)).filter(Boolean).map(x => x[1].trim());
   const docCtx = /(자료|서|계획서|보고서|제안서|원고|양식|내용|항목|포함|작성|기재|목차|구성)/.test(sents[0]) && !/(일정|기간|접수|문의|방법|심사|시상|발표|안내|개요)/.test(sents[0]);

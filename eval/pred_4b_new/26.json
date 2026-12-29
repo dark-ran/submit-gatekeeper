@@ -1,0 +1,11 @@
+[
+ {
+  "kind": "file_format",
+  "quote": "• format de livraison : fichier PDF haute définition, préparé",
+  "formats": [
+   "pdf"
+  ],
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ }
+]

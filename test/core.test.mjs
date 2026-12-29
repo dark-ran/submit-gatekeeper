@@ -40,4 +40,21 @@ assert.equal(C.scanSecrets('const x = 1').length, 0);
   assert.equal(h.value, '1920×1080');
   assert.equal(C.judge({ kind: 'resolution', value: h.value, quote: h.quote }, { width: 1280, height: 720 }).verdict, '주의');
   assert.equal(C.judge({ kind: 'resolution', value: '1920×1080', quote: '1920×1080' }, { width: 1280, height: 720 }).verdict, '위반'); }
+// 평가에서 지적된 결함 회귀 시험
+{ const H = t => C.hints([{ text: t }]);
+  const cc = H('원고는 1,000자 이내로 작성').find(h => h.kind === 'char_count'); assert.equal(cc.max, 1000); assert.deepEqual(C.validateRequirement({ ...cc, target: 'x' }, '원고는 1,000자 이내로 작성'), []);
+  const d1 = H('영상 길이 3분~5분')[0]; assert.deepEqual([d1.min, d1.max], [180, 300]); assert.deepEqual(C.validateRequirement({ ...d1, target: 'x' }, '영상 길이 3분~5분'), []);
+  const d2 = H('영상은 10초 이상~1분 이내').filter(h => h.kind === 'duration'); assert.equal(d2.length, 1); assert.deepEqual([d2[0].min, d2[0].max], [10, 60]);
+  const d3 = H('20초 내외의 영상')[0]; assert.deepEqual([d3.min, d3.max], [20, 20]);
+  assert.equal(C.judge({ ...d3, kind: 'duration' }, { seconds: 3 }).verdict, '위반');
+  const ff = H('제출 형식: PDF 또는 한글 파일').find(h => h.kind === 'file_format'); assert.deepEqual(C.validateRequirement({ ...ff, target: 'x' }, '제출 형식: PDF 또는 한글 파일'), []);
+  assert.equal(C.hints([{ text: '1차 심사 2027.01.18 ~' }, { text: '최종 발표 2027.01.24' }]).filter(h => h.kind === 'bundle').length, 0);
+  assert.equal(C.judge({ kind: 'resolution', value: '1920×1080', quote: '1920×1080' }, { width: 1080, height: 1920 }).verdict, '위반');
+  assert.equal(C.judge({ kind: 'resolution', value: '1920×1080', quote: 'FHD' }, { width: 1080, height: 1920 }).verdict, '통과');
+  assert.equal(C.matchItems(['서비스 소개'], ['이 문서는 실제 서비스 소개 내용을 담지 않은 예시 설명 문장입니다. 길게 이어지는 본문입니다.'])[0].found, null);
+  assert.equal(C.matchItems(['서비스 소개'], ['2. 서비스 소개'])[0].found, '2. 서비스 소개');
+  const files = [{ name: 'a.zip', path: 'a.zip', depth: 0, ext: 'zip' }, { name: 'v.mp4', path: 'a.zip/v.mp4', depth: 1, ext: 'mp4' }];
+  assert.deepEqual(C.candidatesFor({ kind: 'duration', target: '제출물 전체(올린 파일·ZIP)' }, files).map(f => f.name), ['v.mp4']);
+  assert.deepEqual(C.candidatesFor({ kind: 'file_format', target: '제출물 전체(올린 파일·ZIP)' }, files).map(f => f.name), ['a.zip']);
+  const un = C.uncovered([{ text: '② 소개자료.pdf', cue: true }], [{ kind: 'bundle', quote: '① 신청서.pdf', items: ['① 신청서.pdf', '② 소개자료.pdf'] }]); assert.equal(un.length, 0); }
 console.log('core 시험 통과');

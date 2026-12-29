@@ -1,0 +1,23 @@
+[
+ {
+  "kind": "resolution",
+  "target": "결과 보고서",
+  "quote": "résolution : définition adaptée à une impression de qualité professionnelle, correspondant autant que possible au standard de 300 pixels par pouce à la taille d’impression finale",
+  "value": "300 pixels par pouce"
+ },
+ {
+  "kind": "file_format",
+  "target": "결과 보고서",
+  "quote": "format de livraison : fichier PDF haute définition, préparé pour l’impression",
+  "formats": [
+   "pdf"
+  ]
+ },
+ {
+  "kind": "duration",
+  "target": "결과 보고서",
+  "quote": "Les candidats disposeront d’un délai de 48 heures ouvrées pour procéder à la régularisation technique de leurs fichiers si la Régie des Fêtes en fait la demande",
+  "max": 48,
+  "unit": "heures ouvrées"
+ }
+]

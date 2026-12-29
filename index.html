@@ -68,6 +68,8 @@ code{font-size:13px;background:#f3f3f3;padding:1px 4px}
 #uncovered ul{font-size:14px;padding-left:18px}
 footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
 @media (max-width:900px){h1,.lede,section.step{grid-column:1/-1}}
+button.mini{font-size:12px;padding:2px 8px;margin-left:8px;border:1px solid #bbb;background:#fff;cursor:pointer}
+button.mini:hover{border-color:#111}
 </style>
 </head>
 <body>
@@ -95,7 +97,8 @@ footer{color:var(--mute);font-size:13px;padding:22px 0 40px}
       <label><input type="radio" name="mode" value="webllm" checked> 브라우저 안 AI (무료·파일 외부 전송 없음, WebGPU 필요)</label>
       <select id="model"></select>
       <progress id="progress" value="0" max="1"></progress><small id="progressText">처음 실행할 때 모델을 한 번 내려받습니다.</small>
-      <label><input type="radio" name="mode" value="api"> API 주소 (OpenAI 호환: OpenAI·Ollama 등, 키는 저장하지 않음)</label>
+      <label><input type="radio" name="mode" value="api"> API 주소 (OpenAI 호환: OpenAI·Ollama 등, 키는 저장하지 않음, 공지·문서 글이 그 서버로 감)</label>
+      <label><input type="radio" name="mode" value="code"> AI 없이 코드만 (WebGPU가 없을 때. 후보를 모두 요건으로 보아 거짓 요건이 더 많고, 필수 목차의 본문 판단은 못 함)</label>
       <div id="apiBox" hidden><input id="apiBase" value="http://localhost:11434/v1" aria-label="API 주소"><input id="apiModel" placeholder="모델 이름" aria-label="모델 이름"><input id="apiKey" type="password" placeholder="API 키 (Ollama는 비움)" aria-label="API 키"></div>
     </div>
   </section>

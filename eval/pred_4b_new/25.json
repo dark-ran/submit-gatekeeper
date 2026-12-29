@@ -1,0 +1,61 @@
+[
+ {
+  "kind": "duration",
+  "quote": "15~60초 ",
+  "unit": "초",
+  "min": 15,
+  "max": 60,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "영상 규격 15~60초 · MP4 / 9:16 권장 (16:9 허용)",
+  "formats": [
+   "mp4"
+  ],
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "page_count",
+  "quote": "720p 이상",
+  "unit": "p",
+  "min": 720,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_size",
+  "quote": "500MB",
+  "max": 500,
+  "unit": "MB",
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "resolution",
+  "quote": "영상 길이 15~60초 / 파일 형식 MP4 / 권장 화면비 9:16 (허용: 16:9) / 최종 해상도 720p 이상 / 최대 파일 용량 500MB",
+  "value": "1280×720",
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "03 작품 및 제출 자료 준비: 완성된 MP4 파일과 작품 제목, 소개 및 사용 모델 정보를 준비합니다.",
+  "formats": [
+   "mp4"
+  ],
+  "target": "참가 접수 2026.12.09 ~ 2027.01.10 ",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "- 공식 유의사항 PDF(자료/공식_terms.txt) 2항: \"출품작에 포함된 모든 영상 장면은 반드시 adobaRo AIGC Studio를 활용하여 제작해야 합니다.\" → 화면의 \"포함해야\"보다 엄격. 엄격한 쪽을 따른다.",
+  "formats": [
+   "pdf"
+  ],
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ }
+]

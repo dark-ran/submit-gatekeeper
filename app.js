@@ -1,4 +1,5 @@
-// 제출 문지기 - 에이전트 흐름: ①공지→요건 추출(LLM) ②원문 대조·재요청(코드↔LLM) ③빠진 문장 재확인(LLM) ④파일 실측(코드) ⑤판정·필수 항목(코드→LLM 인용 확인)
+// 제출 문지기 - 흐름: ①코드가 요건 후보 찾기 ②AI가 후보 판정·대상 선택 ③코드가 의심 판정 되묻기→AI 재판정(후보 없는 항목은 AI 추출→원문 대조·반려) ④파일 실측(코드) ⑤판정·필수 항목(코드→AI 인용 확인)
+// 사용자는 결과에서 요건을 빼거나, AI가 뺀 문장을 요건으로 더한 뒤 다시 검사할 수 있다.
 import * as C from './core.js';
 import { flatten, measure } from './measure.js';
 import { MODELS, loadWebLLM, chatJSON } from './llm.js';
@@ -54,6 +55,7 @@ renderFiles();
 
 function cfg() {
   const mode = $('input[name=mode]:checked').value;
+  if (mode === 'code') return { mode };
   return mode === 'api' ? { mode, base: $('#apiBase').value.trim(), key: $('#apiKey').value.trim(), model: $('#apiModel').value.trim() } : { mode, model: $('#model').value };
 }
 
@@ -63,12 +65,13 @@ async function extract(c, notice) {
   const fmt = arr => arr.map(s => `[${s.id}] ${s.text}`).join('\n');
   const blks = C.blocks(sents), opts = C.targetOptions(sents);
   log(`공지를 문장 ${sents.length}개로 나눔 · 요건 단서(숫자+단위, 형식, 파일명, 목록)가 있는 항목 <b>${blks.length}개</b>를 하나씩 AI에게 보냄`);
-  let reqs = [];
-  for (const [k, b] of blks.entries()) {
-    log(`🤖 AI: 항목 ${k + 1}/${blks.length} “${esc(b[0].text.slice(0, 28))}…” 읽는 중`);
+  let reqs = []; const stats = { asked: 0, changed: 0, rejected: 0 };
+  for (const [k, b] of blks.entries()) try {
+    log(`${c.mode === 'code' ? '🔎 코드' : '🤖 AI'}: 항목 ${k + 1}/${blks.length} “${esc(b[0].text.slice(0, 28))}…” 읽는 중`);
     const hs = C.hints(b);
     const head = C.targetOptions([{ ...b[0], isHead: true }])[1];
     let hi = opts.indexOf(head); if (hi < 0) hi = Math.max(0, opts.findIndex((o, i) => i > 0 && C.bare(b[0].text).includes(C.bare(o))));
+    if (c.mode === 'code') { reqs.push(...hs.map(h => ({ ...h, target: opts[hi] }))); if (hs.length) log(`<small>코드가 찾은 후보 ${hs.length}개를 모두 요건으로 둠(AI 없이 코드만)</small>`, 'sub'); continue; }
     const showH = (h, i) => `${i + 1}. [${C.KINDS[h.kind]}] "${h.quote.slice(0, 80)}"${h.items ? ' 목록: ' + h.items.join(' | ').slice(0, 160) : ''}`;
     if (hs.length) {
       // 코드가 찾은 후보: AI는 번호마다 요건인지(이유 포함)와 대상 제출물(보기 번호)만 답한다. 값은 코드가 채운다.
@@ -81,9 +84,13 @@ async function extract(c, notice) {
       // 코드가 AI 판단을 다시 본다: 빠진 후보, 숫자 요건을 뺀 판단, 종류와 맞지 않는 대상은 이유를 붙여 되묻는다.
       const issues = C.reviewDecisions(hs, dec, opts);
       if (issues.length) {
-        log(`✋ 코드 검토: AI 판단 ${issues.length}건을 되물음`, 'warn');
+        log(`✋ 코드 검토: AI 판단 ${issues.length}건을 되물음`, 'warn'); stats.asked += issues.length;
+        const before = new Map(issues.map(x => [x.hint, dec.get(x.hint)?.category]));
         issues.slice(0, 3).forEach(x => log(`<small>${esc(x.msg)}</small>`, 'sub'));
         ((await chatJSON(c, SYSD, `${base}\n\n앞선 판단 중 아래 항목을 코드가 되물었다. 다시 판단해 해당 후보만 decisions에 넣어라.\n${issues.map(x => `후보 ${x.hint}: ${x.msg}`).join('\n')}`, DEC)).decisions || []).forEach(x => dec.set(x.hint, { ...x, keep: x.category === '요건', reason: x.category }));
+        const ch = issues.filter(x => dec.get(x.hint)?.category !== before.get(x.hint));
+        stats.changed += ch.length;
+        log(`<small>AI 재판정: 되물은 ${issues.length}건 중 ${ch.length}건을 바꿈${ch.length ? ' (' + esc(ch.map(x => `후보 ${x.hint} ${before.get(x.hint) || '답 없음'}→${dec.get(x.hint)?.category}`).join(', ')) + ')' : ''}</small>`, 'sub');
       }
       hs.forEach((h, i) => { const x = dec.get(i + 1); if (x?.keep) reqs.push({ ...h, target: opts[x.target] ?? opts[hi], reason: x.reason }); });
       const dropped = hs.filter((_, i) => !dec.get(i + 1)?.keep);
@@ -95,7 +102,7 @@ async function extract(c, notice) {
       let got = ((await ask()).requirements || []).filter(r => FREE.includes(r.kind));
       const bad = got.map(r => ({ r, errs: C.validateRequirement(r, notice) })).filter(x => x.errs.length);
       if (bad.length) {
-        log(`✋ 코드 검증: ${bad.length}개 반려 → 이유를 붙여 다시 요청`, 'warn');
+        log(`✋ 코드 검증: ${bad.length}개 반려 → 이유를 붙여 다시 요청`, 'warn'); stats.rejected += bad.length;
         bad.slice(0, 3).forEach(x => log(`<small>반려: [${esc(C.KINDS[x.r.kind] || x.r.kind)}] “${esc((x.r.quote || '').slice(0, 40))}” — ${esc(x.errs[0])}</small>`, 'sub'));
         const fixed = ((await ask(`아래 요건은 원문 대조에서 반려됐다. 반려 이유대로 고쳐서 다시 내라. quote는 위 문장을 글자 그대로 복사한다. 근거가 없으면 빼라.\n${bad.map((x, j) => `${j + 1}. ${JSON.stringify(x.r)}\n   반려 이유: ${x.errs.join(' / ')}`).join('\n')}`)).requirements || []).filter(r => FREE.includes(r.kind));
         got = [...got.filter(r => !bad.some(x => x.r === r)), ...fixed];
@@ -103,13 +110,17 @@ async function extract(c, notice) {
       got.forEach(r => { if (!opts.includes(r.target)) r.target = opts[hi]; });
       reqs.push(...got);
     }
+  } catch (e) {
+    // AI 답이 깨져도 다른 항목은 계속 본다. 이 항목 문장은 아래 '요건 아님으로 본 문장'에 남아 사용자가 더할 수 있다.
+    stats.failed = (stats.failed || 0) + 1; log(`항목 ${k + 1}: ${esc(e.message.slice(0, 60))} → 이 항목은 건너뜀(문장은 아래 목록에 남김)`, 'err');
   }
   const dropped = reqs.filter(r => C.validateRequirement(r, notice).length);
   if (dropped.length) log(`끝내 원문과 맞지 않은 요건 ${dropped.length}개는 버림(거짓 요건 방지)`, 'warn');
   reqs = dedupe(reqs.filter(r => !dropped.includes(r)));
   const un = C.uncovered(sents, reqs);
-  log(`요건 확정: <b>${reqs.length}개</b> · AI가 요건 아님으로 본 문장 ${un.length}개(아래에 보여 줌)`, 'ok');
-  return { reqs, uncovered: un, sents };
+  log(`요건 확정: <b>${reqs.length}개</b> · 코드가 되물음 ${stats.asked}건(AI가 바꿈 ${stats.changed}건) · 반려 ${stats.rejected}건 · AI가 요건 아님으로 본 문장 ${un.length}개(아래에 보여 줌)`, 'ok');
+  window.__stats = stats;
+  return { reqs, uncovered: un, sents, opts };
 }
 function dedupe(reqs) {
   const seen = new Set();
@@ -144,6 +155,7 @@ async function check(c, reqs) {
         const lines = m.text.split('\n').filter(l => l.trim());
         for (const hit of C.matchItems(r.items, lines)) {
           if (hit.found) { row.results.push({ file: f.path, verdict: '통과', detail: `"${hit.item}" ← 본문 "${hit.found.trim().slice(0, 50)}"` }); continue; }
+          if (c.mode === 'code') { row.results.push({ file: f.path, verdict: '확인 못 함', detail: `"${hit.item}" 제목 줄이 없음(AI 없이 코드만 모드라 본문 판단은 하지 않음)` }); continue; }
           log(`🤖 AI: "${esc(hit.item)}" 항목이 ${esc(f.name)}에 있는지 본문을 읽고 판단 중…`);
           const ans = await chatJSON(c, '너는 문서에 특정 내용이 들어 있는지 확인한다. 있으면 그 내용을 담은 문장을 본문에서 글자 그대로 하나 복사하고, 없으면 found:false.',
             `찾을 항목: "${hit.item}"\n\n본문(쪽 구분 ===):\n${(m.pageTexts || [m.text]).map((t, i) => `=== ${i + 1}쪽\n${t.slice(0, 700)}`).join('\n').slice(0, 5000)}\n\nJSON: {"found":true/false,"quote":"본문 문장 그대로","page":쪽번호}`,
@@ -154,9 +166,12 @@ async function check(c, reqs) {
       }
     } else if (r.kind === 'no_secrets') {
       const textual = flat.filter(f => /^(js|mjs|ts|py|ipynb|json|env|txt|md|html|css|java|kt|c|cpp|go|rs|yml|yaml|toml|cfg|ini|sh)$/.test(f.ext) || f.name === '.env');
-      let n = 0;
-      for (const f of textual) { const hits = C.scanSecrets(await f.blob.text()); n += hits.length; hits.forEach(h => row.results.push({ file: f.path, verdict: '위반', detail: `${h.label} (${h.line}번째 줄, ${h.sample})` })); }
-      if (!n) row.results.push({ verdict: '통과', detail: `코드·글 파일 ${textual.length}개에서 키·비밀번호·주민번호·전화번호 꼴을 찾지 못함` });
+      const docs = flat.filter(f => ['pdf', 'docx', 'pptx', 'hwpx'].includes(f.ext));
+      let n = 0, seen = 0;
+      for (const f of textual) { seen++; const hits = C.scanSecrets(await f.blob.text()); n += hits.length; hits.forEach(h => row.results.push({ file: f.path, verdict: '위반', detail: `${h.label} (${h.line}번째 줄, ${h.sample})` })); }
+      for (const f of docs) { const m = await M(f); if (!m.text) continue; seen++; const hits = C.scanSecrets(m.text); n += hits.length; hits.forEach(h => row.results.push({ file: f.path, verdict: '위반', detail: `${h.label} (본문 ${h.line}번째 줄, ${h.sample})` })); }
+      if (!seen) row.results.push({ verdict: '확인 못 함', detail: '글을 읽을 수 있는 코드·문서 파일이 없습니다' });
+      else if (!n) row.results.push({ verdict: '통과', detail: `코드·문서 ${seen}개에서 키·비밀번호·주민번호·전화번호 꼴을 찾지 못함` });
     } else row.results.push({ verdict: '직접 확인', detail: '파일만으로는 잴 수 없는 요건입니다' });
     rows.push(row);
   }
@@ -179,12 +194,25 @@ function render(rows, uncovered) {
   const cnt = v => rows.filter(r => worst(r.results) === v).length;
   $('#summary').innerHTML = ['위반', '주의', '확인 못 함', '직접 확인', '통과'].map(v => `<span class="pill v${ORDER[v]}">${v} ${cnt(v)}</span>`).join('');
   $('#results').innerHTML = rows.map(({ r, results }) => `<article class="card v${ORDER[worst(results)]}">
-    <header><span class="pill v${ORDER[worst(results)]}">${worst(results)}</span> <b>${esc(r.target)}</b> · ${esc(C.KINDS[r.kind])}</header>
+    <header><span class="pill v${ORDER[worst(results)]}">${worst(results)}</span> <b>${esc(r.target)}</b> · ${esc(C.KINDS[r.kind])}${r.manual ? ' <small>(직접 더함)</small>' : ''} <button class="mini" data-del="${state.reqs.indexOf(r)}" title="요건이 아니면 빼고 다시 검사">빼기</button></header>
     <blockquote>공지: “${esc(r.quote)}”</blockquote>
     <ul>${results.map(x => `<li class="v${ORDER[x.verdict]}"><span>${x.verdict}</span> ${x.file ? `<code>${esc(x.file)}</code> ` : ''}${esc(x.detail)}</li>`).join('')}</ul></article>`).join('');
-  $('#uncovered').innerHTML = uncovered.length ? `<h3>AI가 요건이 아니라고 본 문장 ${uncovered.length}개 <small>— 숫자·형식 단어가 있어 한 번 더 보여 드립니다. 요건이면 직접 확인하세요.</small></h3><ul>${uncovered.map(s => `<li><small>${s.line}행</small> ${esc(s.text)}</li>`).join('')}</ul>` : '';
+  $('#uncovered').innerHTML = uncovered.length ? `<h3>AI가 요건이 아니라고 본 문장 ${uncovered.length}개 <small>— 숫자·형식 단어가 있어 한 번 더 보여 드립니다. 요건이면 직접 확인하세요.</small></h3><ul>${uncovered.map(s => `<li><small>${s.line}행</small> ${esc(s.text)} <button class="mini" data-add="${s.id}">요건으로 더하기</button></li>`).join('')}</ul>` : '';
+  $('#results').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { state.reqs.splice(+b.dataset.del, 1); run(false); });
+  $('#uncovered').querySelectorAll('[data-add]').forEach(b => b.onclick = () => addFromSentence(+b.dataset.add));
   state.report = rows.map(({ r, results }) => `- [${worst(results)}] ${r.target} · ${C.KINDS[r.kind]} — 공지 “${r.quote}”\n${results.map(x => `  - ${x.verdict}: ${x.file ? x.file + ' ' : ''}${x.detail}`).join('\n')}`).join('\n');
   $('#copy').hidden = false; $('#resultBox').hidden = false;
+}
+// AI가 뺀 문장을 사용자가 요건으로 더한다: 코드 후보가 있으면 그 값으로, 없으면 '직접 확인' 요건으로. 대상은 그 문장이 속한 항목 제목.
+function addFromSentence(id) {
+  const { sents, opts } = state.ex, s = sents.find(x => x.id === id);
+  const head = [...sents].reverse().find(x => x.id <= id && x.isHead);
+  const t = head ? C.targetOptions([{ ...head, isHead: true }])[1] : null;
+  const target = opts.includes(t) ? t : opts[0];
+  const hs = C.hints([s]);
+  state.reqs.push(...(hs.length ? hs : [{ kind: 'other', quote: s.text }]).map(h => ({ ...h, target, manual: true })));
+  state.ex.uncovered = state.ex.uncovered.filter(x => x.id !== id);
+  run(false);
 }
 $('#copy').onclick = () => navigator.clipboard.writeText('# 제출 문지기 점검 결과\n' + state.report).then(() => $('#copy').textContent = '복사됨');
 

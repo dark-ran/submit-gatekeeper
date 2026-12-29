@@ -1,0 +1,31 @@
+[
+ {
+  "kind": "file_format",
+  "quote": "1. 제출 서면은‘ᄒᆞᆫ글(HWPX)’로 작성함",
+  "formats": [
+   "hwpx"
+  ],
+  "target": "12. 법무부",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "3. 참가신청서, 이용허락 동의서 및 개인정보 수집‧이용 동의서는 한글 작성파일(HWPX)과 이를 출력하여 서명 또는 날인한 스캔본(PDF)를 각각 제출",
+  "formats": [
+   "hwpx",
+   "pdf"
+  ],
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "5. 법령 개정안은 선택한 공모 주제를 표시하여 한글파일(HWPX)로 제출",
+  "formats": [
+   "hwpx",
+   "hwp"
+  ],
+  "target": "법령 개정안은 선택한 공모 주제를 표시하여 한글파일로 ",
+  "reason": "요건"
+ }
+]
