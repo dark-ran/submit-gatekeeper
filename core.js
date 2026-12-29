@@ -93,7 +93,7 @@ export function checkName(fileName, pattern) {
 const KIND_EXT = { page_count: ['pdf', 'docx', 'pptx', 'hwpx'], duration: ['mp4', 'mov', 'webm', 'avi', 'mkv'], resolution: ['mp4', 'mov', 'webm', 'jpg', 'jpeg', 'png'], char_count: ['pdf', 'docx', 'hwpx', 'txt', 'md'], required_sections: ['pdf', 'docx', 'hwpx', 'pptx', 'txt', 'md'] };
 const WORD_EXT = [[/영상|동영상|비디오|mp4|시연/i, ['mp4', 'mov', 'webm', 'avi', 'mkv']], [/pdf/i, ['pdf']], [/ppt|발표/i, ['pptx', 'pdf']], [/zip|압축/i, ['zip']], [/이미지|사진|jpg|png/i, ['jpg', 'jpeg', 'png']], [/hwp|한글/i, ['hwp', 'hwpx']], [/docx|워드/i, ['docx']]];
 export function candidatesFor(r, files) {
-  if (/^제출물 전체/.test(r.target || '')) { const top = files.filter(f => !f.isDir && f.depth === Math.min(...files.map(x => x.depth))); return r.kind === 'file_format' ? top : top.filter(f => (KIND_EXT[r.kind] || [f.ext]).includes(f.ext)); }
+  if (/^제출물 전체|접수|제출\s*방법|참가\s*방법|응모\s*방법|제출\s*서류|제출물$/.test(r.target || '')) { const top = files.filter(f => !f.isDir && f.depth === Math.min(...files.map(x => x.depth))); return r.kind === 'file_format' ? top : top.filter(f => (KIND_EXT[r.kind] || [f.ext]).includes(f.ext)); }
   let exts = KIND_EXT[r.kind] || null;
   for (const [re, ex] of WORD_EXT) if (re.test(r.target || '')) { exts = exts ? exts.filter(e => ex.includes(e)) : ex; if (!exts.length) exts = ex; break; }
   if (r.kind === 'file_name' && r.pattern) exts = [extOf(r.pattern)].filter(Boolean);
@@ -120,12 +120,12 @@ export function bigram(a, b) {
 export function matchBundle(items, files) {
   return items.map(it => {
     const clean = it.replace(/\(.*?\)/g, '').replace(/^[①-⑳\d.)\s]+/, '').trim();
-    const e = extOf(clean), stem = norm(clean.replace(/\.[a-z0-9]+$/i, '')).toLowerCase();
+    const e = extOf(clean), stem = bare(clean.replace(/\.[a-z0-9]+$/i, ''));
     let best = null, bs = 0;
     for (const f of files) {
       if (e && f.ext !== e) continue;
-      const fs = norm(f.name.replace(/\.[a-z0-9]+$/i, '')).toLowerCase();
-      const sc = Math.max(bigram(stem, fs), fs.includes(stem) || stem.includes(fs) ? 0.9 : 0, ...stem.split('/').map(p => fs.includes(p) && p.length >= 3 ? 0.7 : 0));
+      const fs = bare(f.name.replace(/\.[a-z0-9]+$/i, ''));
+      const sc = Math.max(bigram(stem, fs), fs.includes(stem) || stem.includes(fs) ? 0.9 : 0, ...clean.replace(/\.[a-z0-9]+$/i, '').split('/').map(bare).map(p => fs.includes(p) && p.length >= 3 ? 0.7 : 0));
       if (sc > bs) { bs = sc; best = f; }
     }
     return { item: it, file: bs >= 0.5 ? best : null, score: +bs.toFixed(2), exact: best && bs >= 0.99 };
@@ -238,6 +238,21 @@ export function targetOptions(sents) {
     if (t.length >= 2 && !opts.includes(t)) opts.push(t);
   }
   return opts.slice(0, 30);
+}
+
+// AI 판단 검토: 답이 빠진 후보, 숫자·파일 요건을 뺀 판단, 종류와 어긋난 대상(영상에 쪽수 등)을 찾는다.
+const VIDEO = /영상|동영상|비디오|시연|숏폼|쇼츠|필름|video/i, DOC = /자료|서$|계획서|보고서|제안서|신청서|소개서|원고|논문|에세이|수기|PDF|PPT|문서/i;
+export function reviewDecisions(hs, dec, opts) {
+  const out = [];
+  hs.forEach((h, i) => {
+    const x = dec.get(i + 1), n = i + 1;
+    if (!x) return out.push({ hint: n, msg: '이 후보에 대한 판단이 없습니다. 판단해 주세요.' });
+    const t = opts[x.target] || '';
+    if (!x.keep && ['page_count', 'duration', 'file_size', 'resolution', 'char_count', 'file_name', 'bundle'].includes(h.kind)) return out.push({ hint: n, msg: `[${KINDS[h.kind]}] "${h.quote.slice(0, 30)}"을(를) 요건이 아니라고 했습니다(이유: ${x.reason || '없음'}). 숫자·파일 요건은 대부분 요건입니다. 정말 아니면 keep:false와 구체적 이유를, 맞으면 keep:true를 주세요.` });
+    if (x.keep && ['page_count', 'char_count', 'required_sections'].includes(h.kind) && VIDEO.test(t) && !DOC.test(t)) out.push({ hint: n, msg: `${KINDS[h.kind]} 요건인데 대상 "${t}"는 영상입니다. 대상을 다시 고르세요.` });
+    if (x.keep && h.kind === 'duration' && !VIDEO.test(t)) out.push({ hint: n, msg: `영상 길이 요건인데 대상 "${t}"는 영상이 아닙니다. 대상을 다시 고르세요.` });
+  });
+  return out;
 }
 
 export function extOf(name) { const m = /\.([a-z0-9]+)$/i.exec(name); return m ? m[1].toLowerCase() : ''; }

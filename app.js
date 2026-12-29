@@ -69,35 +69,41 @@ async function extract(c, notice) {
   for (const [k, b] of blks.entries()) {
     log(`🤖 AI: 항목 ${k + 1}/${blks.length} “${esc(b[0].text.slice(0, 28))}…” 읽는 중`);
     const hs = C.hints(b);
-    let got = [];
+    const head = C.targetOptions([{ ...b[0], isHead: true }])[1], hi = Math.max(0, opts.indexOf(head));
+    const showH = (h, i) => `${i + 1}. [${C.KINDS[h.kind]}] "${h.quote.slice(0, 80)}"${h.items ? ' 목록: ' + h.items.join(' | ').slice(0, 160) : ''}`;
     if (hs.length) {
-      // 코드가 찾은 후보: AI는 번호마다 요건인지와 대상 제출물만 답한다(값은 코드가 채움 — 작은 모델이 숫자를 옮기다 틀리지 않게).
+      // 코드가 찾은 후보: AI는 번호마다 요건인지(이유 포함)와 대상 제출물(보기 번호)만 답한다. 값은 코드가 채운다.
       log(`<small>코드가 찾은 후보 ${hs.length}개: ${esc(hs.map(h => C.KINDS[h.kind]).join(', '))} → AI가 요건인지·대상이 무엇인지 판단</small>`, 'sub');
-      const head = C.targetOptions([{ ...b[0], isHead: true }])[1];
-      const hi = Math.max(0, opts.indexOf(head));
-      const d = await chatJSON(c, '너는 공모전 공지를 읽고, 코드가 찾은 요건 후보가 "제출물이 지켜야 할 요건"인지 판단하고, 그 요건이 어느 제출물에 적용되는지 보기에서 번호로 고른다. 상금·인원·일정·연락처·예시 설명은 요건이 아니다.',
-        `제출물 보기:\n${opts.map((o, i) => `${i}. ${o}`).join('\n')}\n\n문장(이 항목의 제목은 보기 ${hi}번. 대부분의 후보는 ${hi}번에 적용된다. 문장이 다른 제출물을 직접 가리킬 때만 다른 번호를 고른다. 쪽수·길이·형식·해상도 후보는 보통 요건이다):\n${fmt(b)}\n\n후보:\n${hs.map((h, i) => `${i + 1}. [${C.KINDS[h.kind]}] "${h.quote.slice(0, 80)}"${h.items ? ' 목록: ' + h.items.join(' | ').slice(0, 160) : ''}`).join('\n')}\n\n후보마다 {"hint":후보번호,"keep":true/false,"target":보기번호}를 decisions에 넣어라.`,
-        { type: 'object', properties: { decisions: { type: 'array', items: { type: 'object', properties: { hint: { type: 'integer' }, keep: { type: 'boolean' }, target: { type: 'integer' } }, required: ['hint', 'keep', 'target'] } } }, required: ['decisions'] });
-      for (const x of d.decisions || []) { const h = hs[x.hint - 1]; if (h && x.keep) got.push({ ...h, target: opts[x.target] ?? opts[hi], by: 'code+ai' }); }
-      const dropped = hs.filter((_, i) => !(d.decisions || []).some(x => x.hint === i + 1 && x.keep));
-      if (dropped.length) log(`<small>AI가 요건 아님으로 뺀 후보: ${esc(dropped.map(h => `[${C.KINDS[h.kind]}] ${h.quote.slice(0, 24)}`).join(' · '))}</small>`, 'sub');
-    }
-    // 후보에 없는 요건(형식이 정해지지 않은 요건)은 AI가 직접 뽑는다.
-    const ask = extra => chatJSON(c, SYS, `${EXAMPLE}\n\n문장:\n${fmt(b)}\n\n${hs.length ? '이미 찾은 요건: ' + got.map(r => `[${C.KINDS[r.kind]}] ${r.quote.slice(0, 30)}`).join(', ') + '\n이것 말고 ' : ''}${extra || '위 문장에서 제출물 요건을 JSON으로. 없으면 빈 배열.'}`, REQ_SCHEMA);
-    const known = [...got];
-    // 숫자 요건(쪽수·길이·용량·글자 수·해상도)은 코드 후보에서만 받는다(작은 모델이 숫자를 지어내지 않게).
-    const NUMERIC = ['page_count', 'duration', 'file_size', 'char_count', 'resolution'];
-    got = ((await ask('숫자 요건(쪽수·길이·용량·글자 수·해상도)은 코드가 이미 찾았으니 내지 말고, 그 밖의 요건(형식, 파일명, 묶음 구성, 필수 항목, 민감정보 금지 등)만 JSON으로. 없으면 빈 배열.')).requirements || []).filter(r => !NUMERIC.includes(r.kind));
-    // ② 코드가 원문과 대조하고, 틀린 것은 반려 이유를 붙여 같은 항목으로 다시 묻는다(최대 2회).
-    for (let round = 1; round <= 2; round++) {
+      const base = `제출물 보기:\n${opts.map((o, i) => `${i}. ${o}`).join('\n')}\n\n문장(이 항목의 제목은 보기 ${hi}번. 대부분의 후보는 ${hi}번에 적용된다. 문장이 다른 제출물을 직접 가리킬 때만 다른 번호를 고른다):\n${fmt(b)}\n\n후보:\n${hs.map(showH).join('\n')}`;
+      const DEC = { type: 'object', properties: { decisions: { type: 'array', items: { type: 'object', properties: { hint: { type: 'integer' }, keep: { type: 'boolean' }, target: { type: 'integer' }, reason: { type: 'string' } }, required: ['hint', 'keep', 'target', 'reason'] } } }, required: ['decisions'] };
+      const SYSD = '너는 공모전 공지를 읽고, 코드가 찾은 요건 후보가 "제출물이 지켜야 할 요건"인지 판단하고, 그 요건이 어느 제출물에 적용되는지 보기에서 번호로 고른다. 상금·인원·일정·연락처·예시 설명은 요건이 아니다. reason에는 판단 이유를 20자 안으로 쓴다.';
+      let dec = new Map();
+      ((await chatJSON(c, SYSD, base + '\n\n후보마다 {"hint":후보번호,"keep":true/false,"target":보기번호,"reason":"이유"}를 decisions에 넣어라.', DEC)).decisions || []).forEach(x => dec.set(x.hint, x));
+      // 코드가 AI 판단을 다시 본다: 빠진 후보, 숫자 요건을 뺀 판단, 종류와 맞지 않는 대상은 이유를 붙여 되묻는다.
+      const issues = C.reviewDecisions(hs, dec, opts);
+      if (issues.length) {
+        log(`✋ 코드 검토: AI 판단 ${issues.length}건을 되물음`, 'warn');
+        issues.slice(0, 3).forEach(x => log(`<small>${esc(x.msg)}</small>`, 'sub'));
+        ((await chatJSON(c, SYSD, `${base}\n\n앞선 판단 중 아래 항목을 코드가 되물었다. 다시 판단해 해당 후보만 decisions에 넣어라.\n${issues.map(x => `후보 ${x.hint}: ${x.msg}`).join('\n')}`, DEC)).decisions || []).forEach(x => dec.set(x.hint, x));
+      }
+      hs.forEach((h, i) => { const x = dec.get(i + 1); if (x?.keep) reqs.push({ ...h, target: opts[x.target] ?? opts[hi], reason: x.reason }); });
+      const dropped = hs.filter((_, i) => !dec.get(i + 1)?.keep);
+      if (dropped.length) log(`<small>AI가 요건 아님으로 뺀 후보: ${esc(dropped.map(h => `[${C.KINDS[h.kind]}] ${h.quote.slice(0, 24)} (${dec.get(hs.indexOf(h) + 1)?.reason || '답 없음'})`).join(' · '))}</small>`, 'sub');
+    } else {
+      // 코드 후보가 없는 항목: AI가 파일명·묶음·필수 항목 요건만 직접 찾고, 코드가 원문과 대조한다(틀리면 이유를 붙여 한 번 더).
+      const FREE = ['file_name', 'bundle', 'required_sections'];
+      const ask = extra => chatJSON(c, SYS, `${EXAMPLE}\n\n문장:\n${fmt(b)}\n\n${extra || '위 문장에 파일명 예시, 묶어 낼 파일 목록, 문서에 꼭 넣을 항목 목록이 있으면 JSON으로. 없으면 빈 배열.'}`, REQ_SCHEMA);
+      let got = ((await ask()).requirements || []).filter(r => FREE.includes(r.kind));
       const bad = got.map(r => ({ r, errs: C.validateRequirement(r, notice) })).filter(x => x.errs.length);
-      if (!bad.length) break;
-      log(`✋ 코드 검증: ${bad.length}개 반려 → 이유를 붙여 다시 요청 (${round}회차)`, 'warn');
-      bad.slice(0, 3).forEach(x => log(`<small>반려: [${esc(C.KINDS[x.r.kind] || x.r.kind)}] “${esc((x.r.quote || '').slice(0, 40))}” — ${esc(x.errs[0])}</small>`, 'sub'));
-      const fixed = (await ask(`아래 요건은 원문 대조에서 반려됐다. 반려 이유대로 고쳐서 다시 내라. quote는 위 문장을 글자 그대로 복사한다. 근거가 없으면 빼라.\n${bad.map((x, j) => `${j + 1}. ${JSON.stringify(x.r)}\n   반려 이유: ${x.errs.join(' / ')}`).join('\n')}`)).requirements || [];
-      got = [...got.filter(r => !bad.some(x => x.r === r)), ...fixed.filter(r => !NUMERIC.includes(r.kind))];
+      if (bad.length) {
+        log(`✋ 코드 검증: ${bad.length}개 반려 → 이유를 붙여 다시 요청`, 'warn');
+        bad.slice(0, 3).forEach(x => log(`<small>반려: [${esc(C.KINDS[x.r.kind] || x.r.kind)}] “${esc((x.r.quote || '').slice(0, 40))}” — ${esc(x.errs[0])}</small>`, 'sub'));
+        const fixed = ((await ask(`아래 요건은 원문 대조에서 반려됐다. 반려 이유대로 고쳐서 다시 내라. quote는 위 문장을 글자 그대로 복사한다. 근거가 없으면 빼라.\n${bad.map((x, j) => `${j + 1}. ${JSON.stringify(x.r)}\n   반려 이유: ${x.errs.join(' / ')}`).join('\n')}`)).requirements || []).filter(r => FREE.includes(r.kind));
+        got = [...got.filter(r => !bad.some(x => x.r === r)), ...fixed];
+      }
+      got.forEach(r => { if (!opts.includes(r.target)) r.target = opts[hi]; });
+      reqs.push(...got);
     }
-    reqs.push(...known, ...got);
   }
   const dropped = reqs.filter(r => C.validateRequirement(r, notice).length);
   if (dropped.length) log(`끝내 원문과 맞지 않은 요건 ${dropped.length}개는 버림(거짓 요건 방지)`, 'warn');

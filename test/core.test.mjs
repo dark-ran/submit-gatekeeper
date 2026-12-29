@@ -27,6 +27,8 @@ assert.equal(C.judge({ kind: 'file_format', formats: ['ppt', 'pdf'] }, { ext: 'p
 const files = ['참가신청서_작품소개서.pdf', 'AI서비스소개자료.pdf', 'AI서비스시연영상.mp4'].map(n => ({ name: n, ext: C.extOf(n) }));
 const b = C.matchBundle(['① 참가신청서/작품소개서/개인정보동의서/저작물동의서.pdf', '② AI서비스소개자료.pdf', '③ AI서비스시연영상.mp4', '④ AI서비스구현결과물.zip (또는 구현 자료·링크 안내 파일)'], files);
 assert.deepEqual(b.map(x => !!x.file), [true, true, true, false]);
+assert.equal(C.matchBundle(['① 참가신청서/작품소개서/개인정보동의서/저작물동의서.pdf'], [{ name: '참가신청서_작품소개서_개인정보동의서_저작물동의서.pdf', ext: 'pdf' }])[0].score, 1);
+assert.deepEqual(C.candidatesFor({ kind: 'file_format', target: '참가 및 접수 방법', formats: ['zip'] }, [{ name: 'a.zip', ext: 'zip', depth: 0 }, { name: '참가신청서.pdf', ext: 'pdf', depth: 1 }]).map(f => f.name), ['a.zip']);
 // 대상 파일 고르기: 소개자료 쪽수 요건은 신청서가 아닌 소개자료 PDF에
 const flat = files.map(f => ({ ...f, depth: 1, path: f.name }));
 assert.deepEqual(C.candidatesFor({ kind: 'page_count', target: 'AI 서비스 소개자료' }, flat).map(f => f.name), ['AI서비스소개자료.pdf']);

@@ -1,9 +1,9 @@
 // LLM 연결: 기본은 브라우저 안 WebLLM(파일·공지가 밖으로 나가지 않음), 선택으로 OpenAI 호환 주소(OpenAI·Ollama 등)+사용자 키.
 let engine = null, engineModel = null;
 export const MODELS = [
-  { id: 'Qwen2.5-3B-Instruct-q4f32_1-MLC', label: 'Qwen2.5 3B (권장, 약 2.5GB 내려받기)' },
-  { id: 'Qwen2.5-7B-Instruct-q4f32_1-MLC', label: 'Qwen2.5 7B (정확, 약 5.5GB)' },
-  { id: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC', label: 'Qwen2.5 1.5B (빠름, 약 1.6GB)' },
+  { id: 'Qwen3.5-4B-q4f32_1-MLC', label: 'Qwen3.5 4B (권장)' },
+  { id: 'Qwen3.5-9B-q4f32_1-MLC', label: 'Qwen3.5 9B (더 정확, 큰 GPU)' },
+  { id: 'Qwen3.5-2B-q4f32_1-MLC', label: 'Qwen3.5 2B (빠름, 작은 GPU)' },
 ];
 
 export async function loadWebLLM(model, onProgress) {
@@ -19,7 +19,7 @@ export async function chatJSON(cfg, system, user, schema) {
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   let text;
   if (cfg.mode === 'webllm') {
-    const r = await engine.chat.completions.create({ messages, temperature: 0, max_tokens: 1500, response_format: { type: 'json_object', schema: JSON.stringify(schema) } });
+    const r = await engine.chat.completions.create({ messages, temperature: 0, max_tokens: 1500, response_format: { type: 'json_object', schema: JSON.stringify(schema) }, extra_body: { enable_thinking: false } });
     text = r.choices[0].message.content;
   } else {
     const res = await fetch(cfg.base.replace(/\/$/, '') + '/chat/completions', {
@@ -29,6 +29,7 @@ export async function chatJSON(cfg, system, user, schema) {
     if (!res.ok) throw new Error(`API 오류 ${res.status}: ${(await res.text()).slice(0, 200)}`);
     text = (await res.json()).choices[0].message.content;
   }
+  text = text.replace(/<think>[\s\S]*?<\/think>/g, '');
   const m = text.match(/\{[\s\S]*\}/);
   try { return JSON.parse(m ? m[0] : text); } catch { return { _raw: text }; }
 }
