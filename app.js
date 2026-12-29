@@ -171,7 +171,7 @@ async function check(c, reqs) {
       const docs = flat.filter(f => ['pdf', 'docx', 'pptx', 'hwpx'].includes(f.ext));
       let n = 0, seen = 0;
       for (const f of textual) { seen++; const hits = C.scanSecrets(await f.blob.text()); n += hits.length; hits.forEach(h => row.results.push({ file: f.path, verdict: '위반', detail: `${h.label} (${h.line}번째 줄, ${h.sample})` })); }
-      for (const f of docs) { const m = await M(f); if (!m.text) continue; seen++; const hits = C.scanSecrets(m.text); n += hits.length; hits.forEach(h => row.results.push({ file: f.path, verdict: '위반', detail: `${h.label} (본문 ${h.line}번째 줄, ${h.sample})` })); }
+      for (const f of docs) { const m = await M(f); if (!m.text) continue; seen++; const hits = C.scanSecrets(m.text); n += hits.length; hits.forEach(h => row.results.push({ file: f.path, verdict: /전화|주민/.test(h.label) ? '직접 확인' : '위반', detail: `${h.label} (본문 ${h.line}번째 줄, ${h.sample})${/전화|주민/.test(h.label) ? ' — 신청서의 본인 연락처처럼 내야 하는 정보인지 확인' : ''}` })); }
       if (!seen) row.results.push({ verdict: '확인 못 함', detail: '글을 읽을 수 있는 코드·문서 파일이 없습니다' });
       else if (!n) row.results.push({ verdict: '통과', detail: `코드·문서 ${seen}개에서 키·비밀번호·주민번호·전화번호 꼴을 찾지 못함` });
     } else row.results.push({ verdict: '직접 확인', detail: '파일만으로는 잴 수 없는 요건입니다' });
