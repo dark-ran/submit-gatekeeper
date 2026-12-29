@@ -35,4 +35,9 @@ assert.deepEqual(C.candidatesFor({ kind: 'page_count', target: 'AI 서비스 소
 // 민감정보
 assert.equal(C.scanSecrets('const api_key = "abcdef123456"').length, 1);
 assert.equal(C.scanSecrets('const x = 1').length, 0);
+// 권장 해상도는 위반이 아니라 주의
+{ const h = C.hints([{ text: '※ 권장 해상도는 1920×1080(FHD) 이상입니다.' }]).find(x => x.kind === 'resolution');
+  assert.equal(h.value, '1920×1080');
+  assert.equal(C.judge({ kind: 'resolution', value: h.value, quote: h.quote }, { width: 1280, height: 720 }).verdict, '주의');
+  assert.equal(C.judge({ kind: 'resolution', value: '1920×1080', quote: '1920×1080' }, { width: 1280, height: 720 }).verdict, '위반'); }
 console.log('core 시험 통과');

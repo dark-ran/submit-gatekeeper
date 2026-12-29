@@ -221,8 +221,8 @@ export function hints(block) {
     range('(\\d+)\\s*(?:[~∼\\-]\\s*(\\d+))?\\s*(쪽|페이지|매|장|p|页)(?![가-힣a-z])\\s*(이내|이하|미만|내외|이상|정도|안팎|以内|以上)?', 'page_count', 3);
     range('(\\d[\\d,]*)\\s*(?:[~∼\\-]\\s*(\\d[\\d,]*))?\\s*(자)\\s*(이내|이하|미만|내외|이상)', 'char_count', 3);
     for (const x of t.matchAll(/(\d+(?:\.\d+)?)\s*(MB|GB|KB|메가)\s*(이내|이하|미만|까지)?/gi)) if (x[3] || /용량|크기|최대|제한|초과|넘지/.test(t)) out.push({ kind: 'file_size', quote: x[0], max: +x[1], unit: x[2].replace('메가', 'MB').toUpperCase() });
-    for (const x of t.matchAll(/(\d{3,4})\s*[x×*X]\s*(\d{3,4})/g)) out.push({ kind: 'resolution', quote: x[0], value: `${x[1]}×${x[2]}` });
-    if (!/\d{3,4}\s*[x×*X]\s*\d{3,4}/.test(t)) { const r = t.match(/(FHD|Full\s*HD|1080\s*[pP]|UHD|4K|QHD|1440\s*[pP]|720\s*[pP])/i); if (r) out.push({ kind: 'resolution', quote: r[0], value: /UHD|4K/i.test(r[0]) ? '3840×2160' : /QHD|1440/i.test(r[0]) ? '2560×1440' : /720/.test(r[0]) ? '1280×720' : '1920×1080' }); }
+    for (const x of t.matchAll(/(\d{3,4})\s*[x×*X]\s*(\d{3,4})/g)) out.push({ kind: 'resolution', quote: /권장/.test(t) ? t : x[0], value: `${x[1]}×${x[2]}` }); // 권장이면 문장째 인용해 판정에서 '주의'로
+    if (!/\d{3,4}\s*[x×*X]\s*\d{3,4}/.test(t)) { const r = t.match(/(FHD|Full\s*HD|1080\s*[pP]|UHD|4K|QHD|1440\s*[pP]|720\s*[pP])/i); if (r) out.push({ kind: 'resolution', quote: /권장/.test(t) ? t : r[0], value: /UHD|4K/i.test(r[0]) ? '3840×2160' : /QHD|1440/i.test(r[0]) ? '2560×1440' : /720/.test(r[0]) ? '1280×720' : '1920×1080' }); }
     // 문장형 묶음: "제출자료: A, B" / "제출 서류 - ① A, ② B"
     const bm = t.match(/(제출\s*(?:자료|서류|물|파일)|구비\s*서류|첨부\s*(?:자료|서류))\s*[)\]]?\s*[:：\-–]\s*(.+)/);
     if (bm) { const items = bm[2].split(/\s*(?:,|、|·|\/|및|[①-⑳]|\d\)\s)\s*/).map(x => x.replace(/\(.*?\)|（.*?）/g, '').trim()).filter(x => x.length >= 2 && x.length <= 30); if (items.length >= 2) out.push({ kind: 'bundle', quote: bm[0], items }); }
