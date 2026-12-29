@@ -1,0 +1,11 @@
+[
+ {
+  "kind": "file_format",
+  "target": "이미지",
+  "quote": "파일 형식: 이미지(JPG, PNG)",
+  "formats": [
+   "jpg",
+   "png"
+  ]
+ }
+]

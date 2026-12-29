@@ -1,0 +1,19 @@
+[
+ {
+  "kind": "page_count",
+  "quote": "1~5장",
+  "unit": "장",
+  "min": 1,
+  "max": 5,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "duration",
+  "quote": "2분 이내",
+  "unit": "분",
+  "max": 2,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ }
+]

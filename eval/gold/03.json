@@ -1,0 +1,41 @@
+[
+ {
+  "kind": "file_format",
+  "target": "短视频",
+  "quote": "技术规格：\n横屏16:9，分辨率≥1080P，帧率25fps/30fps；MP4、MOV 格式",
+  "formats": [
+   "mp4",
+   "mov"
+  ]
+ },
+ {
+  "kind": "duration",
+  "target": "短视频",
+  "quote": "时长 2—5 分钟",
+  "min": 2,
+  "max": 5,
+  "unit": "분"
+ },
+ {
+  "kind": "resolution",
+  "target": "短视频",
+  "quote": "横屏16:9，分辨率≥1080P",
+  "value": "1920×1080"
+ },
+ {
+  "kind": "file_name",
+  "target": "网盘文件",
+  "quote": "邮件标题、网盘文件命名：大运河 AI 短视频+作品名称+联系人姓名+联系电话",
+  "pattern": "大运河 AI 短视频+作品名称+联系人姓名+联系电话"
+ },
+ {
+  "kind": "bundle",
+  "target": "邮件附件",
+  "quote": "邮件须附参赛视频、报名表、版权授权书（模板见附件）",
+  "items": [
+   "参赛视频",
+   "报名表",
+   "版权授权书"
+  ]
+ }
+]

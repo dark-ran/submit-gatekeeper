@@ -67,22 +67,23 @@ async function extract(c, notice) {
   for (const [k, b] of blks.entries()) {
     log(`🤖 AI: 항목 ${k + 1}/${blks.length} “${esc(b[0].text.slice(0, 28))}…” 읽는 중`);
     const hs = C.hints(b);
-    const head = C.targetOptions([{ ...b[0], isHead: true }])[1], hi = Math.max(0, opts.indexOf(head));
+    const head = C.targetOptions([{ ...b[0], isHead: true }])[1];
+    let hi = opts.indexOf(head); if (hi < 0) hi = Math.max(0, opts.findIndex((o, i) => i > 0 && C.bare(b[0].text).includes(C.bare(o))));
     const showH = (h, i) => `${i + 1}. [${C.KINDS[h.kind]}] "${h.quote.slice(0, 80)}"${h.items ? ' 목록: ' + h.items.join(' | ').slice(0, 160) : ''}`;
     if (hs.length) {
       // 코드가 찾은 후보: AI는 번호마다 요건인지(이유 포함)와 대상 제출물(보기 번호)만 답한다. 값은 코드가 채운다.
       log(`<small>코드가 찾은 후보 ${hs.length}개: ${esc(hs.map(h => C.KINDS[h.kind]).join(', '))} → AI가 요건인지·대상이 무엇인지 판단</small>`, 'sub');
       const base = `제출물 보기:\n${opts.map((o, i) => `${i}. ${o}`).join('\n')}\n\n문장(이 항목의 제목은 보기 ${hi}번. 대부분의 후보는 ${hi}번에 적용된다. 문장이 다른 제출물을 직접 가리킬 때만 다른 번호를 고른다):\n${fmt(b)}\n\n후보:\n${hs.map(showH).join('\n')}`;
-      const DEC = { type: 'object', properties: { decisions: { type: 'array', items: { type: 'object', properties: { hint: { type: 'integer' }, keep: { type: 'boolean' }, target: { type: 'integer' }, reason: { type: 'string' } }, required: ['hint', 'keep', 'target', 'reason'] } } }, required: ['decisions'] };
-      const SYSD = '너는 공모전 공지를 읽고, 코드가 찾은 요건 후보가 "제출물이 지켜야 할 요건"인지 판단하고, 그 요건이 어느 제출물에 적용되는지 보기에서 번호로 고른다. 상금·인원·일정·연락처·예시 설명은 요건이 아니다. reason에는 판단 이유를 20자 안으로 쓴다.';
+      const DEC = { type: 'object', properties: { decisions: { type: 'array', items: { type: 'object', properties: { hint: { type: 'integer' }, category: { type: 'string', enum: C.CATS }, target: { type: 'integer' } }, required: ['hint', 'category', 'target'] } } }, required: ['decisions'] };
+      const SYSD = `너는 공모전 공지를 읽고, 코드가 찾은 요건 후보를 분류하고 적용 대상 제출물을 보기에서 번호로 고른다. category는 다음 중 하나: ${C.CATS.join(' / ')}. 응모할 때 내는 파일의 형식·분량·길이·이름·구성에 관한 것이면 "요건"이다.`;
       let dec = new Map();
-      ((await chatJSON(c, SYSD, base + '\n\n후보마다 {"hint":후보번호,"keep":true/false,"target":보기번호,"reason":"이유"}를 decisions에 넣어라.', DEC)).decisions || []).forEach(x => dec.set(x.hint, x));
+      ((await chatJSON(c, SYSD, base + '\n\n후보마다 {"hint":후보번호,"category":"분류","target":보기번호}를 decisions에 넣어라.', DEC)).decisions || []).forEach(x => dec.set(x.hint, { ...x, keep: x.category === '요건', reason: x.category }));
       // 코드가 AI 판단을 다시 본다: 빠진 후보, 숫자 요건을 뺀 판단, 종류와 맞지 않는 대상은 이유를 붙여 되묻는다.
       const issues = C.reviewDecisions(hs, dec, opts);
       if (issues.length) {
         log(`✋ 코드 검토: AI 판단 ${issues.length}건을 되물음`, 'warn');
         issues.slice(0, 3).forEach(x => log(`<small>${esc(x.msg)}</small>`, 'sub'));
-        ((await chatJSON(c, SYSD, `${base}\n\n앞선 판단 중 아래 항목을 코드가 되물었다. 다시 판단해 해당 후보만 decisions에 넣어라.\n${issues.map(x => `후보 ${x.hint}: ${x.msg}`).join('\n')}`, DEC)).decisions || []).forEach(x => dec.set(x.hint, x));
+        ((await chatJSON(c, SYSD, `${base}\n\n앞선 판단 중 아래 항목을 코드가 되물었다. 다시 판단해 해당 후보만 decisions에 넣어라.\n${issues.map(x => `후보 ${x.hint}: ${x.msg}`).join('\n')}`, DEC)).decisions || []).forEach(x => dec.set(x.hint, { ...x, keep: x.category === '요건', reason: x.category }));
       }
       hs.forEach((h, i) => { const x = dec.get(i + 1); if (x?.keep) reqs.push({ ...h, target: opts[x.target] ?? opts[hi], reason: x.reason }); });
       const dropped = hs.filter((_, i) => !dec.get(i + 1)?.keep);
@@ -204,3 +205,10 @@ $('#run').onclick = () => run(true);
 $('#recheck').onclick = () => run(false);
 window.__run = run; // 자동 시험용
 window.__extract = async notice => { const c = cfg(); if (c.mode === 'webllm') await loadWebLLM(c.model); return (await extract(c, notice)).reqs; };
+// 비교 실험용: 코드 후보·원문 대조 없이 AI만 요건을 뽑게 한다(정확도 비교에만 씀, 화면에는 안 씀).
+window.__extractLLMOnly = async notice => {
+  const c = cfg(); if (c.mode === 'webllm') await loadWebLLM(c.model);
+  const sents = C.splitSentences(notice), out = [];
+  for (const b of C.blocks(sents)) out.push(...((await chatJSON(c, SYS, `${EXAMPLE}\n\n문장:\n${b.map(s => `[${s.id}] ${s.text}`).join('\n')}\n\n위 문장에서 제출물 요건을 JSON으로. 없으면 빈 배열.`, REQ_SCHEMA)).requirements || []));
+  return out;
+};

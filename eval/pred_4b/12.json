@@ -1,0 +1,30 @@
+[
+ {
+  "kind": "page_count",
+  "quote": "10매 이내",
+  "unit": "매",
+  "max": 10,
+  "target": "개인정보 수집 및 이용 동의서 1부.",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "- 파일형식: jpg, png",
+  "formats": [
+   "jpg",
+   "png"
+  ],
+  "target": "개인정보 수집 및 이용 동의서 1부.",
+  "reason": "요건"
+ },
+ {
+  "kind": "bundle",
+  "quote": "제출자료: 참가신청서, 작품(파일 또는 실물).",
+  "items": [
+   "참가신청서",
+   "작품."
+  ],
+  "target": "개인정보 수집 및 이용 동의서 1부.",
+  "reason": "요건"
+ }
+]

@@ -1,0 +1,35 @@
+[
+ {
+  "kind": "duration",
+  "target": "영상",
+  "quote": "영상 분량: 20초 내외",
+  "min": 20,
+  "max": 20,
+  "unit": "초",
+  "approx": true
+ },
+ {
+  "kind": "resolution",
+  "target": "영상",
+  "quote": "해상도: 1920×1080 (16:9) 또는 1080×1920 (9:16)",
+  "value": [
+   "1920×1080",
+   "1080×1920"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "영상",
+  "quote": "파일: MP4, 300MB 이하",
+  "formats": [
+   "mp4"
+  ]
+ },
+ {
+  "kind": "file_size",
+  "target": "영상",
+  "quote": "파일: MP4, 300MB 이하",
+  "max": 300,
+  "unit": "MB"
+ }
+]

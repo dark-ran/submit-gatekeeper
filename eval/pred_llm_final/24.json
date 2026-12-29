@@ -1,0 +1,17 @@
+[
+ {
+  "kind": "file_format",
+  "target": "digitaler Entwurf",
+  "quote": "digitaler Entwurf als PDF/X-3 – Datei",
+  "formats": [
+   "pdf/x-3"
+  ]
+ },
+ {
+  "kind": "page_count",
+  "target": "digitaler Entwurf",
+  "quote": "DIN A3 Hochformat",
+  "max": 1,
+  "unit": "쪽"
+ }
+]

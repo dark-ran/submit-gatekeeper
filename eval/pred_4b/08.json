@@ -1,0 +1,28 @@
+[
+ {
+  "kind": "duration",
+  "quote": "5-30분 ",
+  "unit": "분",
+  "min": 5,
+  "max": 30,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "resolution",
+  "quote": "FHD",
+  "value": "1920×1080",
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "FHD 이상 MP4(H.264) 영상 파일, 가로형 및 세로형 포스터, 영어 및 원어 자막 파일 (SRT)",
+  "formats": [
+   "mp4",
+   "srt"
+  ],
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ }
+]

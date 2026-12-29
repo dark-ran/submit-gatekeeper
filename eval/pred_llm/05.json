@@ -1,0 +1,26 @@
+[
+ {
+  "kind": "file_format",
+  "target": "우양산 및 파우치 패턴 디자인",
+  "quote": "A3 size_풀 패턴 JPEG 파일",
+  "formats": [
+   "jpeg"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "우양산 및 파우치 도안 적용 JPEG 파일",
+  "quote": "우양산 및 파우치 도안 적용 JPEG 파일",
+  "formats": [
+   "jpeg"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "작품 설명서",
+  "quote": "작품 설명서 PDF 파일",
+  "formats": [
+   "pdf"
+  ]
+ }
+]

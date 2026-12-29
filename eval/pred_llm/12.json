@@ -1,0 +1,80 @@
+[
+ {
+  "kind": "file_format",
+  "target": "수필",
+  "quote": "A4 10매 이내",
+  "formats": [
+   "A4"
+  ]
+ },
+ {
+  "kind": "page_count",
+  "target": "수필",
+  "quote": "A4 10매 이내",
+  "max": 10,
+  "unit": "매"
+ },
+ {
+  "kind": "file_name",
+  "target": "수필",
+  "quote": "기본(바탕체), 제목 16pt(진하게), 본문 12pt"
+ },
+ {
+  "kind": "resolution",
+  "target": "수필",
+  "quote": "A4, 위 20mm, 아래 15mm, 좌·우 30mm, 머리말·꼬리말 15mm"
+ },
+ {
+  "kind": "required_sections",
+  "target": "수필",
+  "quote": "가. 공모 개요"
+ },
+ {
+  "kind": "required_sections",
+  "target": "수필",
+  "quote": "나. 응모 개요"
+ },
+ {
+  "kind": "file_format",
+  "target": "그림",
+  "quote": "8절 도화지 1매",
+  "formats": [
+   "8절 도화지"
+  ]
+ },
+ {
+  "kind": "page_count",
+  "target": "그림",
+  "quote": "8절 도화지 1매",
+  "max": 1,
+  "unit": "매"
+ },
+ {
+  "kind": "file_format",
+  "target": "채색도구",
+  "quote": "자유 디지털 이미지 1 건",
+  "formats": [
+   "jpg",
+   "png"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "채색도구",
+  "quote": "자유 디지털 이미지 1 건",
+  "formats": [
+   "jpg",
+   "png"
+  ]
+ },
+ {
+  "kind": "file_name",
+  "target": "채색도구",
+  "quote": "웹 툰: 1 편"
+ },
+ {
+  "kind": "file_name",
+  "target": "채색도구",
+  "quote": "AI이미지: 사용프로그램(ChatGPT, Gemini 등), 제작과정(프롬프트 입력 내용 등) 별도 기재하여 제출"
+ }
+]

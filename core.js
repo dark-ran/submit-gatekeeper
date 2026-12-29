@@ -24,7 +24,7 @@ export function splitSentences(text) {
   flush();
   return out.map((s, i) => ({ ...s, id: i + 1, cue: CUE.test(s.text), isHead: HEAD.test(s.text) && !FILELINE.test(s.text) }));
 }
-const FILELINE = /\.[a-z0-9]{2,4}(\s*\(.*\))?$/i;
+const FILELINE = /\.[a-z][a-z0-9]{1,3}(\s*\(.*\))?$/i;
 // 항목 제목부터 다음 제목 전까지를 한 덩어리로(목록형 요건 — 묶음 파일 목록·필수 목차 — 을 함께 보게). 단서·목록이 없는 덩어리는 뺀다.
 export function blocks(sents, maxChars = 900) {
   const out = []; let cur = [];
@@ -203,6 +203,7 @@ export function scanSecrets(text) {
 // 코드가 먼저 찾는 요건 후보(작은 AI가 놓치지 않게). AI는 후보가 진짜 요건인지 가리고 대상을 정한다.
 export const EXTS = ['pdf', 'hwp', 'hwpx', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'md', 'mp4', 'mov', 'avi', 'mkv', 'webm', 'wmv', 'mp3', 'wav', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ai', 'psd', 'eps', 'zip', 'srt', 'csv', 'ipynb', 'py'];
 const FMT = /(?<![a-z0-9.])(pdf|hwpx?|docx?|pptx?|xlsx?|mp4|mov|avi|mkv|webm|wmv|mp3|wav|jpe?g|png|gif|svg|psd|eps|zip|srt)(?![a-z0-9])/gi;
+const CTX = { duration: /길이|분량|러닝|재생|상영|영상\s*시간/, page_count: /A4|분량|매수|페이지\s*수|쪽\s*수|장\s*수|이내|이하/, char_count: /글자|자\s*수|분량/ };
 export function hints(block) {
   const out = [], sents = block.map(s => s.text);
   for (const t of sents) {
@@ -211,22 +212,33 @@ export function hints(block) {
       const [q, a, b, u, w] = [m[0], m[1], m[2], m[unitIdx], m[unitIdx + 1] || ''];
       const h = { kind, quote: q, unit: u };
       if (b) { h.min = +a; h.max = +b; } else if (/이상|넘게|초과|以上/.test(w)) h.min = +a; else h.max = +a;
+      // 제한 표현·범위·분량 맥락이 없으면 요건 후보가 아니다(웹페이지의 '718KB', 행사 '1시간' 같은 잡음 제외).
+      if (!b && !w && !CTX[kind].test(t)) continue;
       out.push(h); } };
+    for (const x of t.matchAll(/(\d+)\s*(분|초)\s*(?:부터|에서)?\s*[~∼\-]\s*(\d+)\s*(분|초)/g)) { const sec = (v, u) => u === '분' ? v * 60 : v; out.push({ kind: 'duration', quote: x[0], min: sec(+x[1], x[2]), max: sec(+x[3], x[4]), unit: '초' }); }
+    if (!/(\d+)\s*(분|초)\s*(?:부터|에서)?\s*[~∼\-]\s*(\d+)\s*(분|초)/.test(t))
     range('(\\d+)\\s*(?:[~∼\\-]\\s*(\\d+))?\\s*(분|초|分钟|秒)\\s*(이내|이하|미만|내외|이상|넘지|정도|안팎|以内|以上|左右)?', 'duration', 3);
     range('(\\d+)\\s*(?:[~∼\\-]\\s*(\\d+))?\\s*(쪽|페이지|매|장|p|页)(?![가-힣a-z])\\s*(이내|이하|미만|내외|이상|정도|안팎|以内|以上)?', 'page_count', 3);
     range('(\\d[\\d,]*)\\s*(?:[~∼\\-]\\s*(\\d[\\d,]*))?\\s*(자)\\s*(이내|이하|미만|내외|이상)', 'char_count', 3);
-    for (const x of t.matchAll(/(\d+(?:\.\d+)?)\s*(MB|GB|KB|메가)\s*(이내|이하|미만|까지)?/gi)) out.push({ kind: 'file_size', quote: x[0], max: +x[1], unit: x[2].replace('메가', 'MB').toUpperCase() });
+    for (const x of t.matchAll(/(\d+(?:\.\d+)?)\s*(MB|GB|KB|메가)\s*(이내|이하|미만|까지)?/gi)) if (x[3] || /용량|크기|최대|제한|초과|넘지/.test(t)) out.push({ kind: 'file_size', quote: x[0], max: +x[1], unit: x[2].replace('메가', 'MB').toUpperCase() });
     for (const x of t.matchAll(/(\d{3,4})\s*[x×*X]\s*(\d{3,4})/g)) out.push({ kind: 'resolution', quote: x[0], value: `${x[1]}×${x[2]}` });
-    if (/\.([a-z0-9]{2,4})(\s*\(|$)/i.test(t) && /[_\-]/.test(t) && /(파일\s*명|파일이름|예시|예\))/.test(t)) { const x = t.match(/([^\s:：]+\.[a-z0-9]{2,4})(?=\s|$|\()/i); if (x) out.push({ kind: 'file_name', quote: x[1], pattern: x[1] }); }
-    const fm = [...new Set([...t.replace(/[^\s:：]+\.[a-z0-9]{2,4}/gi, '').matchAll(FMT)].map(x => x[1].toLowerCase()))];
-    if (/한글\s*(파일|문서|양식)|아래아\s*한글/.test(t)) fm.push('hwp');
+    if (!/\d{3,4}\s*[x×*X]\s*\d{3,4}/.test(t)) { const r = t.match(/(FHD|Full\s*HD|1080\s*[pP]|UHD|4K|QHD|1440\s*[pP]|720\s*[pP])/i); if (r) out.push({ kind: 'resolution', quote: r[0], value: /UHD|4K/i.test(r[0]) ? '3840×2160' : /QHD|1440/i.test(r[0]) ? '2560×1440' : /720/.test(r[0]) ? '1280×720' : '1920×1080' }); }
+    // 문장형 묶음: "제출자료: A, B" / "제출 서류 - ① A, ② B"
+    const bm = t.match(/(제출\s*(?:자료|서류|물|파일)|구비\s*서류|첨부\s*(?:자료|서류))\s*[)\]]?\s*[:：\-–]\s*(.+)/);
+    if (bm) { const items = bm[2].split(/\s*(?:,|、|·|\/|및|[①-⑳]|\d\)\s)\s*/).map(x => x.replace(/\(.*?\)|（.*?）/g, '').trim()).filter(x => x.length >= 2 && x.length <= 30); if (items.length >= 2) out.push({ kind: 'bundle', quote: bm[0], items }); }
+    if (/\.([a-z][a-z0-9]{1,3})(\s*\(|$)/i.test(t) && /[_\-]/.test(t) && /(파일\s*명|파일이름|예시|예\))/.test(t)) { const x = t.match(/([^\s:：]+\.[a-z][a-z0-9]{1,3})(?=\s|$|\()/i); if (x) out.push({ kind: 'file_name', quote: x[1], pattern: x[1] }); }
+    const fm = [...new Set([...t.replace(/[^\s:：(]+\.[a-z][a-z0-9]{1,3}\b/gi, '').matchAll(FMT)].map(x => x[1].toLowerCase()))];
+    if (/한글\s*(파일|문서|양식|또는|이나|[,/·])|아래아\s*한글|\(\s*한글\s*\)/.test(t)) fm.push('hwp');
+    if (/워드|\bword\b|ms\s*word/i.test(t)) fm.push('docx', 'doc');
+    if (/파워포인트|\bppt\b/i.test(t) && !fm.includes('ppt') && !fm.includes('pptx')) fm.push('pptx');
     if (fm.length) out.push({ kind: 'file_format', quote: t, formats: fm });
     if (/(개인정보|인증키|API\s*키|비밀번호|토큰)/i.test(t) && /(포함|노출|기재|삭제|주의)/.test(t)) out.push({ kind: 'no_secrets', quote: t });
   }
   const files = sents.filter(t => /^[①-⑳\d]?[.)]?\s*[^\s].*\.[a-z0-9]{2,4}(\s*\(.*\))?$/i.test(t) && !/예시/.test(t));
   if (files.length >= 2) out.push({ kind: 'bundle', quote: files[0], items: files });
   const secs = sents.map(t => t.match(/^[-–•·]\s*([^:：]{2,18})\s*[:：]/)).filter(Boolean).map(x => x[1].trim());
-  if (secs.length >= 3) out.push({ kind: 'required_sections', quote: sents.find(t => t.includes(secs[0])), items: secs });
+  const docCtx = /(자료|서|계획서|보고서|제안서|원고|양식|내용|항목|포함|작성|기재|목차|구성)/.test(sents[0]) && !/(일정|기간|접수|문의|방법|심사|시상|발표|안내|개요)/.test(sents[0]);
+  if (secs.length >= 3 && docCtx && !secs.some(x => /기간|일시|장소|문의|제출처|마감|발표|접수|주제\s*\d/.test(x))) out.push({ kind: 'required_sections', quote: sents.find(t => t.includes(secs[0])), items: secs });
   return out;
 }
 
@@ -241,6 +253,7 @@ export function targetOptions(sents) {
 }
 
 // AI 판단 검토: 답이 빠진 후보, 숫자·파일 요건을 뺀 판단, 종류와 어긋난 대상(영상에 쪽수 등)을 찾는다.
+export const CATS = ['요건', '상금·인원·일정', '예시·설명', '수상 후 제출', '웹페이지 잡문'];
 const VIDEO = /영상|동영상|비디오|시연|숏폼|쇼츠|필름|video/i, DOC = /자료|서$|계획서|보고서|제안서|신청서|소개서|원고|논문|에세이|수기|PDF|PPT|문서/i;
 export function reviewDecisions(hs, dec, opts) {
   const out = [];
@@ -248,9 +261,10 @@ export function reviewDecisions(hs, dec, opts) {
     const x = dec.get(i + 1), n = i + 1;
     if (!x) return out.push({ hint: n, msg: '이 후보에 대한 판단이 없습니다. 판단해 주세요.' });
     const t = opts[x.target] || '';
-    if (!x.keep && ['page_count', 'duration', 'file_size', 'resolution', 'char_count', 'file_name', 'bundle'].includes(h.kind)) return out.push({ hint: n, msg: `[${KINDS[h.kind]}] "${h.quote.slice(0, 30)}"을(를) 요건이 아니라고 했습니다(이유: ${x.reason || '없음'}). 숫자·파일 요건은 대부분 요건입니다. 정말 아니면 keep:false와 구체적 이유를, 맞으면 keep:true를 주세요.` });
+    if (!x.keep && ['예시·설명'].includes(x.category) && ['page_count', 'duration', 'file_size', 'resolution', 'char_count', 'file_name', 'bundle', 'file_format'].includes(h.kind)) return out.push({ hint: n, msg: `[${KINDS[h.kind]}] "${h.quote.slice(0, 30)}"을(를) "${x.reason || '?'}"(으)로 분류했습니다. 문장을 다시 읽고 분류를 확인하세요. 응모 파일의 형식·분량·길이·이름·구성을 정한 문장이면 "요건", 웹페이지 잡문·상금·일정·수상 후 제출이면 그대로 둡니다.` });
     if (x.keep && ['page_count', 'char_count', 'required_sections'].includes(h.kind) && VIDEO.test(t) && !DOC.test(t)) out.push({ hint: n, msg: `${KINDS[h.kind]} 요건인데 대상 "${t}"는 영상입니다. 대상을 다시 고르세요.` });
-    if (x.keep && h.kind === 'duration' && !VIDEO.test(t)) out.push({ hint: n, msg: `영상 길이 요건인데 대상 "${t}"는 영상이 아닙니다. 대상을 다시 고르세요.` });
+    if (x.keep && x.target === 0 && ['page_count', 'duration', 'resolution', 'char_count', 'required_sections'].includes(h.kind) && opts.length > 2) out.push({ hint: n, msg: `${KINDS[h.kind]} 요건을 "제출물 전체"에 붙였습니다. 이 요건이 적용되는 구체적인 제출물(문서·영상 등)을 보기에서 고르세요.` });
+    else if (x.keep && h.kind === 'duration' && !VIDEO.test(t)) out.push({ hint: n, msg: `영상 길이 요건인데 대상 "${t}"는 영상이 아닙니다. 대상을 다시 고르세요.` });
   });
   return out;
 }

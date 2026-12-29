@@ -1,0 +1,60 @@
+[
+ {
+  "kind": "file_format",
+  "target": "AI 영상광고",
+  "quote": "AI 영상광고와 AI 숏폼영상 중 원하는 출품 형식을 선택하고, 브랜드별 과제 및 가이드라인을 준수하여 아래 규격에 맞게 제작해 주세요. (두 형식 모두 출품 가능)",
+  "formats": [
+   "ai_video_ad"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "AI 숏폼영상",
+  "quote": "AI 영상광고와 AI 숏폼영상 중 원하는 출품 형식을 선택하고, 브랜드별 과제 및 가이드라인을 준수하여 아래 규격에 맞게 제작해 주세요. (두 형식 모두 출품 가능)",
+  "formats": [
+   "ai_short_form_video"
+  ]
+ },
+ {
+  "kind": "duration",
+  "target": "AI 영상 광고 가로형",
+  "quote": "30초 이상",
+  "min": 30,
+  "unit": "초"
+ },
+ {
+  "kind": "resolution",
+  "target": "AI 영상 광고 가로형",
+  "quote": "16:9 화면비 16:9 가로형 (1920 × 1080px)",
+  "value": "1920×1080"
+ },
+ {
+  "kind": "file_format",
+  "target": "AI 영상 광고 가로형",
+  "quote": "파일 MP4",
+  "formats": [
+   "mp4"
+  ]
+ },
+ {
+  "kind": "file_size",
+  "target": "AI 영상 광고 가로형",
+  "quote": "500MB 이하",
+  "max": 500,
+  "unit": "MB"
+ },
+ {
+  "kind": "duration",
+  "target": "AI 숏폼 영상 세로형",
+  "quote": "10 초 이상~1 분 이내",
+  "min": 10,
+  "max": 1,
+  "unit": "초"
+ },
+ {
+  "kind": "resolution",
+  "target": "AI 숏폼 영상 세로형",
+  "quote": "9:16 화면비 9:16 세로형 (1080 × 1920px)",
+  "value": "1080×1920"
+ }
+]

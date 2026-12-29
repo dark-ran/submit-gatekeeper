@@ -1,0 +1,31 @@
+[
+ {
+  "kind": "file_name",
+  "target": "응모신청서",
+  "quote": "1 부(Word)",
+  "pattern": "1 부(Word)"
+ },
+ {
+  "kind": "file_format",
+  "target": "캐릭터 이미지",
+  "quote": "JPG, PNG 또는 PDF / 300dpi 이상 / 10MB 이하",
+  "formats": [
+   "jpg",
+   "png",
+   "pdf"
+  ]
+ },
+ {
+  "kind": "resolution",
+  "target": "캐릭터 이미지",
+  "quote": "300dpi 이상",
+  "value": "300dpi 이상"
+ },
+ {
+  "kind": "file_size",
+  "target": "캐릭터 이미지",
+  "quote": "10MB 이하",
+  "max": 10,
+  "unit": "MB"
+ }
+]

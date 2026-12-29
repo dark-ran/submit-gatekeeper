@@ -1,0 +1,60 @@
+[
+ {
+  "kind": "bundle",
+  "quote": "1차 심사 2027.01.18 ~ 2027.01.24",
+  "items": [
+   "1차 심사 2027.01.18 ~ 2027.01.24",
+   "2027.01.25 ~ 2027.02.01"
+  ],
+  "target": "일정",
+  "reason": "요건"
+ },
+ {
+  "kind": "duration",
+  "quote": "30초 이상",
+  "unit": "초",
+  "min": 30,
+  "target": "출품 형식",
+  "reason": "요건"
+ },
+ {
+  "kind": "resolution",
+  "quote": "1920 × 1080",
+  "value": "1920×1080",
+  "target": "출품 형식",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_size",
+  "quote": "500MB 이하",
+  "max": 500,
+  "unit": "MB",
+  "target": "출품 형식",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "분량 30초 이상 파일 MP4 · 500MB 이하",
+  "formats": [
+   "mp4"
+  ],
+  "target": "출품 형식",
+  "reason": "요건"
+ },
+ {
+  "kind": "duration",
+  "quote": "10초 이상",
+  "unit": "초",
+  "min": 10,
+  "target": "출품 형식",
+  "reason": "요건"
+ },
+ {
+  "kind": "duration",
+  "quote": "1분 이내",
+  "unit": "분",
+  "max": 1,
+  "target": "출품 형식",
+  "reason": "요건"
+ }
+]

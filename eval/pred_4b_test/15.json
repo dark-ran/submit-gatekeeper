@@ -1,0 +1,57 @@
+[
+ {
+  "kind": "duration",
+  "quote": "30초~60초",
+  "min": 30,
+  "max": 60,
+  "unit": "초",
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "resolution",
+  "quote": "4K",
+  "value": "3840×2160",
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "duration",
+  "quote": "30초",
+  "unit": "초",
+  "max": 30,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "duration",
+  "quote": "60초 이내",
+  "unit": "초",
+  "max": 60,
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "(파일형식) HD 이상의 MP4파일",
+  "formats": [
+   "mp4"
+  ],
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "char_count",
+  "quote": "300자 이상",
+  "unit": "자",
+  "min": 300,
+  "target": "“G20 인천 유치 응원 영상 공모전”",
+  "reason": "요건"
+ },
+ {
+  "kind": "no_secrets",
+  "quote": "❍ 보유 및 이용기간 ‣ 위 개인(기업)정보는 수집․이용에 관한 동의일로부터 보유목적 달성 시(G20 인천 유치 응원 영상 공모전 종료) 또는 정보주체가 개인정보 삭제를 요청할 경우 지체 없이 파기합니다.",
+  "target": "개인정보 수집‧이용‧제공 동의서",
+  "reason": "요건"
+ }
+]

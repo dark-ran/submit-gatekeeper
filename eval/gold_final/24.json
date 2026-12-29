@@ -1,0 +1,32 @@
+[
+ {
+  "kind": "file_format",
+  "target": "digitaler Entwurf (Plakat)",
+  "quote": "Einzureichen ist ein digitaler Entwurf als PDF/X-3 – Datei",
+  "formats": [
+   "pdf"
+  ]
+ },
+ {
+  "kind": "bundle",
+  "target": "Einreichung",
+  "quote": "Die Entwürfe, inklusive des ausgefüllten Teilnahmefor-",
+  "items": [
+   "Entwurf",
+   "Teilnahmeformular"
+  ]
+ },
+ {
+  "kind": "required_sections",
+  "target": "Teilnahmeformular",
+  "quote": "gende Angaben zu Ihrer Person im Teilnahmeformular an:",
+  "items": [
+   "Name",
+   "Geburtsdatum",
+   "Anschrift",
+   "Telefonnummer",
+   "E-Mail-Adresse",
+   "Informationen zur Teilnahme im Team"
+  ]
+ }
+]

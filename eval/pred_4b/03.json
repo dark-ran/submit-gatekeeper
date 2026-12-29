@@ -1,0 +1,19 @@
+[
+ {
+  "kind": "resolution",
+  "quote": "1080P",
+  "value": "1920×1080",
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ },
+ {
+  "kind": "file_format",
+  "quote": "技术规格： 横屏16:9，分辨率≥1080P，帧率25fps/30fps；MP4、MOV 格式；时长 2—5 分钟；文件建议 500M—1GB。",
+  "formats": [
+   "mp4",
+   "mov"
+  ],
+  "target": "제출물 전체(올린 파일·ZIP)",
+  "reason": "요건"
+ }
+]

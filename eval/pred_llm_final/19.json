@@ -1,0 +1,17 @@
+[
+ {
+  "kind": "page_count",
+  "target": "사진 부문",
+  "quote": "1~5장",
+  "min": 1,
+  "max": 5,
+  "unit": "장"
+ },
+ {
+  "kind": "duration",
+  "target": "영상 부문",
+  "quote": "2분 이내",
+  "max": 2,
+  "unit": "분"
+ }
+]

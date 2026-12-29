@@ -1,0 +1,39 @@
+[
+ {
+  "kind": "file_format",
+  "target": "AI 이미지 또는 영상",
+  "quote": "AI 이미지 또는 영상 자유 형식",
+  "formats": [
+   "jpg",
+   "png"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "AI 이미지 또는 영상",
+  "quote": "AI 이미지 또는 영상 자유 형식",
+  "formats": [
+   "video"
+  ]
+ },
+ {
+  "kind": "file_name",
+  "target": "AI 이미지 또는 영상",
+  "quote": "SNS 업로드 가능 형식",
+  "pattern": "SNS 업로드 가능 형식"
+ },
+ {
+  "kind": "file_name",
+  "target": "AI 이미지 또는 영상",
+  "quote": "SNS 업로드 가능 형식",
+  "pattern": "SNS 업로드 가능 형식"
+ },
+ {
+  "kind": "required_sections",
+  "target": "AI 이미지 또는 영상",
+  "quote": "출품작 내 또봉이통닭 로고 삽입",
+  "items": [
+   "또봉이통닭 로고"
+  ]
+ }
+]

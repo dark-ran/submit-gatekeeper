@@ -1,0 +1,45 @@
+[
+ {
+  "kind": "page_count",
+  "target": "수필",
+  "quote": "A4 10매 이내",
+  "max": 10
+ },
+ {
+  "kind": "file_format",
+  "target": "수필",
+  "quote": "- 한글 또는 워드",
+  "formats": [
+   "hwp",
+   "doc",
+   "docx"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "디지털 이미지",
+  "quote": "- 파일형식: jpg, png",
+  "formats": [
+   "jpg",
+   "png"
+  ]
+ },
+ {
+  "kind": "required_sections",
+  "target": "AI이미지 별도 기재",
+  "quote": "- AI이미지: 사용프로그램(ChatGPT, Gemini 등), 제작과정(프롬프트 입력 내용 등) 별도 기재하여 제출",
+  "items": [
+   "사용프로그램",
+   "제작과정"
+  ]
+ },
+ {
+  "kind": "bundle",
+  "target": "제출자료",
+  "quote": "- 제출자료: 참가신청서, 작품(파일 또는 실물)",
+  "items": [
+   "참가신청서",
+   "작품(파일 또는 실물)"
+  ]
+ }
+]

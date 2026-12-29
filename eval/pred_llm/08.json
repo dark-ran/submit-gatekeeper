@@ -1,0 +1,10 @@
+[
+ {
+  "kind": "duration",
+  "target": "Full AI 영화",
+  "quote": "작품 길이 5-30분",
+  "min": 5,
+  "max": 30,
+  "unit": "분"
+ }
+]

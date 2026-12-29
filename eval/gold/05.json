@@ -1,0 +1,36 @@
+[
+ {
+  "kind": "file_format",
+  "target": "A3 size_풀 패턴",
+  "quote": "A3 size_풀 패턴 JPEG 파일",
+  "formats": [
+   "jpg"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "우양산 및 파우치 도안 적용",
+  "quote": "우양산 및 파우치 도안 적용 JPEG 파일",
+  "formats": [
+   "jpg"
+  ]
+ },
+ {
+  "kind": "file_format",
+  "target": "작품 설명서",
+  "quote": "작품 설명서 PDF 파일",
+  "formats": [
+   "pdf"
+  ]
+ },
+ {
+  "kind": "bundle",
+  "target": "디자인 제출물",
+  "quote": "1. 공모 주제에 맞게 제작한 우양산 및 파우치 패턴 디자인\n•\nA3 size_풀 패턴 JPEG 파일\n•\n우양산 및 파우치 도안 적용 JPEG 파일 (기본 도안은 주최사 제공)\n•\n작품 설명서 PDF 파일",
+  "items": [
+   "A3 size_풀 패턴 JPEG 파일",
+   "우양산 및 파우치 도안 적용 JPEG 파일",
+   "작품 설명서 PDF 파일"
+  ]
+ }
+]

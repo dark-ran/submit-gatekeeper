@@ -1,0 +1,33 @@
+[
+ {
+  "kind": "file_format",
+  "target": "AI 短视频作品",
+  "quote": "MP4、MOV 格式",
+  "formats": [
+   "mp4",
+   "mov"
+  ]
+ },
+ {
+  "kind": "resolution",
+  "target": "AI 短视频作品",
+  "quote": "横屏 16:9",
+  "value": "16:9"
+ },
+ {
+  "kind": "duration",
+  "target": "AI 短视频作品",
+  "quote": "2—5 分钟",
+  "min": 2,
+  "max": 5,
+  "unit": "분"
+ },
+ {
+  "kind": "file_size",
+  "target": "AI 短视频作品",
+  "quote": "500M—1GB",
+  "min": 500,
+  "max": 1000,
+  "unit": "MB"
+ }
+]

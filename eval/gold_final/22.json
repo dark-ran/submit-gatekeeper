@@ -1,0 +1,59 @@
+[
+ {
+  "kind": "duration",
+  "target": "AI 영상 광고",
+  "quote": "가로형·30초 이상",
+  "min": 30,
+  "unit": "초"
+ },
+ {
+  "kind": "resolution",
+  "target": "AI 영상 광고",
+  "quote": "16:9 가로형 (1920 × 1080px)",
+  "value": "1920×1080"
+ },
+ {
+  "kind": "file_format",
+  "target": "AI 영상 광고",
+  "quote": "MP4 · 500MB 이하",
+  "formats": [
+   "mp4"
+  ]
+ },
+ {
+  "kind": "file_size",
+  "target": "AI 영상 광고",
+  "quote": "MP4 · 500MB 이하",
+  "max": 500,
+  "unit": "MB"
+ },
+ {
+  "kind": "duration",
+  "target": "AI 숏폼 영상",
+  "quote": "세로형·10초 이상~1분 이내",
+  "min": 10,
+  "max": 60,
+  "unit": "초"
+ },
+ {
+  "kind": "resolution",
+  "target": "AI 숏폼 영상",
+  "quote": "9:16 세로형 (1080 × 1920px)",
+  "value": "1080×1920"
+ },
+ {
+  "kind": "file_format",
+  "target": "AI 숏폼 영상",
+  "quote": "MP4 · 500MB 이하",
+  "formats": [
+   "mp4"
+  ]
+ },
+ {
+  "kind": "file_size",
+  "target": "AI 숏폼 영상",
+  "quote": "MP4 · 500MB 이하",
+  "max": 500,
+  "unit": "MB"
+ }
+]

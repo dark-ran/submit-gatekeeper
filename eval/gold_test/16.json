@@ -1,0 +1,20 @@
+[
+ {
+  "kind": "duration",
+  "target": "Video",
+  "quote": "30 seconds to 3 minutes, including opening and closing credits",
+  "min": 30,
+  "max": 180,
+  "unit": "초"
+ },
+ {
+  "kind": "bundle",
+  "target": "Registration Form",
+  "quote": "Submit your creator details, your video, and the links to your posts.",
+  "items": [
+   "creator details",
+   "your video",
+   "links to your posts"
+  ]
+ }
+]
